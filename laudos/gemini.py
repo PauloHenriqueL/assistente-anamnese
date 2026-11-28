@@ -53,6 +53,20 @@ class RespostaVerificacao(BaseModel):
     itens: list[ItemVerificacao]
 
 
+class Alcance(str, enum.Enum):
+    tema = "tema"
+    secao = "secao"
+    laudo = "laudo"
+
+
+class RegraProposta(BaseModel):
+    """Regra de escrita tirada de uma correção dela. `regra` vazia = a correção não revela preferência."""
+
+    regra: str
+    justificativa: str
+    alcance: Alcance
+
+
 class ErroGemini(Exception):
     pass
 
@@ -223,3 +237,8 @@ def gerar(sistema, conteudo, chave_secao="4.2", escolha=None):
 
 def verificar(sistema, conteudo):
     return chamar(sistema, conteudo, RespostaVerificacao, temperatura=0.0, verificacao=True)
+
+
+def propor_regra(sistema, conteudo):
+    """Lê uma correção dela e devolve a preferência de escrita por trás. Usa o modelo da verificação."""
+    return chamar(sistema, conteudo, RegraProposta, temperatura=0.0, verificacao=True)

@@ -14,8 +14,9 @@
   - CA3: dado uma regra em uso, quando o gestor a corrige ou para de usar, então o prompt muda junto; a regra descartada é mostrada à IA para não ser proposta de novo.
   - CA4: dado um analista, quando tenta ver ou mexer nas regras, então não tem acesso e não vê o contador.
 - Decisões: regra só vale depois de aprovada; os reforços automáticos continuam para "Não gostei" sem comentário; as regras são do conjunto dos gestores, como o resto do padrão; avaliações antigas viram regra pelo comando `aprender_regras`.
-- Feito: —
-- **Próximo passo:** modelo `RegraAprendida`, análise em `laudos/aprendizado.py` e gatilho depois do "Não gostei".
+- Feito: modelo `RegraAprendida` e migração 0011; análise e gatilho em `laudos/aprendizado.py`; comando `aprender_regras`; lista de revisão em Avaliações, contador no menu e avisos nos diálogos; nove testes dos critérios; checagem rápida verde (142 testes); CLAUDE.md, README e REVIEW atualizados.
+- Não feito: conferir as telas no navegador, agente-usuário, /simplify, /code-review, revisor, PR e teste com a IA de verdade (a chave local da OpenAI é recusada com 401). Nada foi enviado ao GitHub: a branch só existe nesta worktree.
+- **Próximo passo:** subir o app local com IA simulada e conferir a tela de Avaliações (propor, aprovar, corrigir, descartar) em 1440px e 390px. Parado em 2026-11-27 a pedido do Paulo.
 - Bloqueio: —
 
 ## Fila (em ordem)

@@ -9,7 +9,7 @@ from django.views.decorators.http import require_POST
 
 from . import exemplos, gemini, papeis, secoes, servico
 from .extracao import ArquivoInvalido, texto_do_arquivo
-from .models import Avaliacao, Exemplo, Laudo, Paragrafo, Versao
+from .models import Avaliacao, Exemplo, Laudo, Paragrafo, RegraAprendida, Versao
 
 
 # Laudo que a pessoa não alcança responde 404, para não revelar nem que ele existe.
@@ -287,5 +287,25 @@ def estatisticas(request):
             ],
             "reforcos": [(titulo, texto) for titulo, texto in reforcos if texto],
             "edicoes_por_mes": exemplos.edicoes_por_mes(request.user),
+            "regras_propostas": RegraAprendida.objects.filter(estado=RegraAprendida.PROPOSTA),
+            "regras_ativas": RegraAprendida.objects.filter(estado=RegraAprendida.ATIVA),
         },
     )
+
+
+@require_POST
+def regra(request, regra_id):
+    """O gestor decide uma regra aprendida: usa (com o texto e o alcance como estiverem no formulário) ou descarta."""
+    if not papeis.eh_gestor(request.user):
+        raise Http404("Só gestores decidem as regras.")
+    regra = get_object_or_404(RegraAprendida, id=regra_id)
+    if request.POST.get("acao") == "descartar":
+        regra.estado = RegraAprendida.DESCARTADA
+    else:
+        texto, alcance = request.POST.get("texto", "").strip(), request.POST.get("alcance")
+        if not texto or alcance not in dict(RegraAprendida.ALCANCES):
+            messages.error(request, "A regra precisa de um texto e de um alcance.")
+            return redirect("estatisticas")
+        regra.texto, regra.alcance, regra.estado = texto, alcance, RegraAprendida.ATIVA
+    regra.save(update_fields=["texto", "alcance", "estado"])
+    return redirect("estatisticas")

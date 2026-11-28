@@ -1,0 +1,17 @@
+<form method="post" action="{% url 'regra' regra.id %}" class="regra">
+  {% csrf_token %}
+  <textarea name="texto" rows="2" required aria-label="Texto da regra">{{ regra.texto }}</textarea>
+  {% if regra.justificativa %}<p class="apagado">{{ regra.justificativa }}</p>{% endif %}
+  <div class="regra-acoes">
+    <label class="campo-modelo">
+      <span class="apagado">Vale para</span>
+      <select name="alcance" aria-label="Onde a regra vale">
+        {% for valor, rotulo in regra.opcoes_de_alcance %}<option value="{{ valor }}"{% if valor == regra.alcance %} selected{% endif %}>{{ rotulo }}</option>{% endfor %}
+      </select>
+    </label>
+    <span class="regra-botoes">
+      <button type="submit" name="acao" value="descartar" class="botao fantasma">{{ descartar }}</button>
+      <button type="submit" name="acao" value="usar" class="botao {% if principal %}primario{% endif %}">{{ usar }}</button>
+    </span>
+  </div>
+</form>

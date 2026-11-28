@@ -21,4 +21,5 @@ urlpatterns = [
     path("paragrafos/<int:paragrafo_id>/excluir/", views.excluir, name="excluir"),
     path("paragrafos/<int:paragrafo_id>/restaurar/", views.restaurar, name="restaurar"),
     path("estatisticas/", views.estatisticas, name="estatisticas"),
+    path("regras/<int:regra_id>/", views.regra, name="regra"),
 ]

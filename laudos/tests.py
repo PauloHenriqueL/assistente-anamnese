@@ -7,9 +7,9 @@ from django.core.management import call_command
 from django.test import TestCase, override_settings
 from django.utils import timezone
 
-from . import exemplos, gemini, papeis, prompt, secoes, servico
+from . import aprendizado, exemplos, gemini, papeis, prompt, secoes, servico
 from .extracao import ArquivoInvalido, texto_do_arquivo
-from .models import Avaliacao, Exemplo, Laudo, Mensagem, Papel, Paragrafo, Versao
+from .models import Avaliacao, Exemplo, Laudo, Mensagem, Papel, Paragrafo, RegraAprendida, Versao
 
 class _SemRede:
     def __init__(self, *a, **k):
@@ -1548,3 +1548,143 @@ class PapeisTestes(TestCase):
         self.assertFalse(papeis.eh_gestor(get_user_model().objects.get(id=self.analista.id)))  # quem já tinha papel não muda
         v1.refresh_from_db(); v2.refresh_from_db(); av.refresh_from_db()
         self.assertEqual((v1.autor, v2.autor, av.autor), (None, antiga, antiga))
+
+
+class RegrasAprendidasTestes(TestCase):
+    """As correções de gestor viram propostas de regra, e só as aprovadas entram no prompt."""
+
+    def setUp(self):
+        self.gestora = usuaria("amanda")
+        self.analista = usuaria("bia", gestor=False, gestor_dela=self.gestora)
+        self.laudo = Laudo.objects.create(dono=self.gestora, paciente="Ana", anamnese="Sono: insônia.")
+        self.paragrafo = Paragrafo.objects.create(laudo=self.laudo, tema="sono")
+        self.versao = Versao.objects.create(
+            paragrafo=self.paragrafo, numero=1, texto=palavras("ia"), trechos_origem=["insônia"], origem=Versao.GERACAO
+        )
+        self.client.force_login(self.gestora)
+
+    def _enviar(self, acao, dados, proposta=None, falha=None, versao=None):
+        """Edita ou avalia pela tela, com a análise rodando ao fim, como em produção depois do commit."""
+        proposta = proposta or gemini.RegraProposta(
+            regra="Prefira a mãe a genitora.", justificativa="Ela trocou a palavra rebuscada.", alcance="laudo"
+        )
+        with mock.patch.object(gemini, "propor_regra", return_value=proposta, side_effect=falha) as propor, \
+             self.captureOnCommitCallbacks(execute=True):
+            r = self.client.post(f"/versoes/{(versao or self.versao).id}/{acao}/", dados, content_type="application/json")
+        self.assertEqual(r.status_code, 200)
+        return propor
+
+    def _prompt(self, secao=secoes.ANAMNESE, laudo=None, do_zero=True):
+        return servico.preparar(laudo or self.laudo, secao, "Escreva.", do_zero=do_zero)[0]
+
+    def test_D006_CA1_edicao_de_gestor_vira_regra_proposta(self):
+        propor = self._enviar("editar", {"texto": palavras("dela"), "motivos": ["rebuscado"], "comentario": "prefiro palavras simples"})
+        regra, deslike = RegraAprendida.objects.get(), Avaliacao.objects.get(tipo="deslike")
+        self.assertEqual(
+            (regra.estado, regra.secao, regra.tema, regra.alcance, regra.texto, regra.origem),
+            ("proposta", "4.2", "sono", "laudo", "Prefira a mãe a genitora.", deslike),
+        )
+        self.assertIsNotNone(deslike.analisada_em)
+        recebido = propor.call_args.args[1]
+        for trecho in (palavras("ia"), palavras("dela"), "Rebuscado", "prefiro palavras simples", "Tipo de bloco: Sono"):
+            self.assertIn(trecho, recebido)
+        # Aparece para a gestora revisar, com o contador no menu, e ainda não vale.
+        tela = self.client.get("/estatisticas/")
+        self.assertContains(tela, "Prefira a mãe a genitora.")
+        self.assertContains(tela, "Ela trocou a palavra rebuscada.")
+        self.assertEqual(tela.context["regras_para_revisar"], 1)
+        self.assertNotIn("Prefira a mãe", self._prompt())
+
+    def test_D006_CA1_nao_gostei_com_comentario_tambem_ensina(self):
+        propor = self._enviar("avaliar", {"tipo": "deslike", "motivos": ["curto"], "comentario": "sempre diga quem informou"})
+        self.assertEqual(RegraAprendida.objects.get().estado, "proposta")
+        for trecho in ("Ela não reescreveu.", "Ficou curto", "sempre diga quem informou"):
+            self.assertIn(trecho, propor.call_args.args[1])
+
+    def test_D006_CA1_o_que_nao_ensina_nao_chama_a_ia(self):
+        self._enviar("avaliar", {"tipo": "deslike", "motivos": ["curto"]}).assert_not_called()  # sem comentário nem edição
+        self.assertIsNotNone(Avaliacao.objects.get().analisada_em)  # foi olhada, não fica pendente
+        self._enviar("avaliar", {"tipo": "like"}).assert_not_called()
+        self._enviar("editar", {"texto": palavras("ia", 99) + " outra"}).assert_not_called()  # mudou 1%
+        self.assertEqual(RegraAprendida.objects.count(), 0)
+        # A edição da analista não é avaliação: nem chega a ser candidata.
+        da_analista = Laudo.objects.create(dono=self.analista, paciente="Bia", anamnese="notas")
+        bloco = Paragrafo.objects.create(laudo=da_analista, tema="sono")
+        v = Versao.objects.create(paragrafo=bloco, numero=1, texto=palavras("ia"), origem=Versao.GERACAO)
+        self.client.force_login(self.analista)
+        self._enviar("editar", {"texto": palavras("da analista")}, versao=v).assert_not_called()
+        self.assertEqual(list(aprendizado.pendentes()), [])
+
+    def test_D006_CA1_reenvio_e_ia_sem_regra_nao_criam_proposta(self):
+        vazia = gemini.RegraProposta(regra="  ", justificativa="Só acertou um fato do caso.", alcance="secao")
+        self._enviar("editar", {"texto": palavras("dela")}, proposta=vazia).assert_called_once()
+        self.assertEqual(RegraAprendida.objects.count(), 0)
+        self.assertIsNotNone(Avaliacao.objects.get(tipo="deslike").analisada_em)
+        # A tela reenvia a mesma edição quando a conexão cai: não há avaliação nova para analisar.
+        self._enviar("editar", {"texto": palavras("dela")}).assert_not_called()
+
+    def test_D006_CA1_ia_fora_do_ar_nao_derruba_a_edicao_e_o_comando_recupera(self):
+        self._enviar("editar", {"texto": palavras("dela")}, falha=gemini.ErroGemini("fora do ar"))
+        self.assertEqual(self.paragrafo.versao_atual().texto, palavras("dela"))
+        self.assertEqual([a.tipo for a in aprendizado.pendentes()], ["deslike"])
+        saida = io.StringIO()
+        with mock.patch.object(gemini, "propor_regra", return_value=gemini.RegraProposta(
+            regra="Abra o parágrafo anunciando o tema.", justificativa="Ela mudou a abertura.", alcance="tema",
+        )):
+            call_command("aprender_regras", limite=5, stdout=saida)
+        self.assertIn("1 avaliações analisadas, 1 regras propostas. Faltam 0.", saida.getvalue())
+        self.assertEqual(RegraAprendida.objects.get().alcance, "tema")
+
+    @override_settings(IA_EM_SEGUNDO_PLANO=True)
+    def test_analise_roda_numa_thread_sem_segurar_a_tela(self):
+        with mock.patch("threading.Thread") as Thread, self.captureOnCommitCallbacks(execute=True):
+            self.client.post(f"/versoes/{self.versao.id}/avaliar/", {"tipo": "deslike", "comentario": "x"}, content_type="application/json")
+        self.assertEqual(Thread.call_args.kwargs["args"], (Avaliacao.objects.get().id,))
+        Thread.return_value.start.assert_called_once()
+
+    def test_D006_CA2_regra_aprovada_entra_no_prompt_conforme_o_alcance(self):
+        regras = [RegraAprendida.objects.create(secao="4.2", tema="sono", texto=f"Proposta {i}") for i in range(4)]
+        # Ao aprovar, ela corrige o texto e escolhe até onde a regra vale. A quarta fica só proposta.
+        for regra, alcance, texto in zip(regras, ("laudo", "secao", "tema"), ("Regra do laudo", "Regra da seção", "Regra do sono")):
+            r = self.client.post(f"/regras/{regra.id}/", {"acao": "usar", "texto": texto, "alcance": alcance})
+            self.assertRedirects(r, "/estatisticas/")
+        de_outra_pessoa = Laudo.objects.create(dono=self.analista, paciente="Bia", anamnese="Sono: insônia.")
+        na_anamnese = self._prompt(laudo=de_outra_pessoa)
+        for linha in ("- Regra do laudo", "- Regra da seção", "- Nos blocos de Sono: Regra do sono"):
+            self.assertIn(linha, na_anamnese)
+        self.assertNotIn("Proposta", na_anamnese)
+        na_conclusao = self._prompt(secoes.RELACAO, de_outra_pessoa)
+        self.assertIn("- Regra do laudo", na_conclusao)
+        self.assertNotIn("Regra da seção", na_conclusao)
+        self.assertNotIn("Regra do sono", na_conclusao)
+        # Num ajuste, a regra de um tipo de bloco só entra se a seção tem esse bloco.
+        Paragrafo.objects.create(laudo=de_outra_pessoa, tema="social").versoes.create(numero=1, texto="t", origem=Versao.GERACAO)
+        no_ajuste = self._prompt(laudo=de_outra_pessoa, do_zero=False)
+        self.assertIn("- Regra da seção", no_ajuste)
+        self.assertNotIn("Regra do sono", no_ajuste)
+
+    def test_D006_CA3_corrigir_e_parar_de_usar_mudam_o_prompt(self):
+        regra = RegraAprendida.objects.create(secao="4.2", tema="sono", texto="Regra antiga", estado="ativa")
+        self.client.post(f"/regras/{regra.id}/", {"acao": "usar", "texto": "Regra corrigida", "alcance": "secao"})
+        self.assertIn("- Regra corrigida", self._prompt())
+        self.assertNotIn("Regra antiga", self._prompt())
+        # Regra sem texto não é aceita e fica como estava.
+        self.client.post(f"/regras/{regra.id}/", {"acao": "usar", "texto": " ", "alcance": "secao"})
+        self.assertIn("- Regra corrigida", self._prompt())
+        self.client.post(f"/regras/{regra.id}/", {"acao": "descartar"})
+        self.assertNotIn("Regra corrigida", self._prompt())
+        self.assertNotContains(self.client.get("/estatisticas/"), "Regra corrigida")
+        # A descartada é mostrada à IA, para ela não propor a mesma coisa de novo.
+        propor = self._enviar("avaliar", {"tipo": "deslike", "comentario": "de novo"})
+        self.assertIn("- (descartada) Regra corrigida", propor.call_args.args[1])
+
+    def test_D006_CA4_analista_nao_ve_nem_decide_regras(self):
+        regra = RegraAprendida.objects.create(secao="4.2", tema="sono", texto="Regra da gestora")
+        self.assertEqual(self.client.get("/").context["regras_para_revisar"], 1)
+        self.client.force_login(self.analista)
+        self.assertRedirects(self.client.get("/estatisticas/"), "/")
+        self.assertNotIn("regras_para_revisar", self.client.get("/").context)
+        r = self.client.post(f"/regras/{regra.id}/", {"acao": "usar", "texto": "invasão", "alcance": "laudo"})
+        self.assertEqual(r.status_code, 404)
+        regra.refresh_from_db()
+        self.assertEqual((regra.estado, regra.texto), ("proposta", "Regra da gestora"))

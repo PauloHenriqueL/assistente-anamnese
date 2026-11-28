@@ -187,7 +187,55 @@ class Avaliacao(models.Model):
         settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+",
         help_text="Quem avaliou. Só avaliação de gestor entra no padrão da IA.",
     )
+    analisada_em = models.DateTimeField(
+        null=True, blank=True, help_text="Quando a IA olhou esta avaliação em busca de uma regra de escrita."
+    )
     criado_em = models.DateTimeField(auto_now_add=True)
+
+
+class RegraAprendida(models.Model):
+    """Preferência de escrita que a IA tirou de uma correção de gestor (`aprendizado.py`).
+
+    Nasce como proposta e só entra no prompt depois que um gestor aprova. A descartada
+    fica guardada para a IA não propor a mesma coisa de novo. `secao` e `tema` dizem de
+    onde a correção veio; `alcance` diz até onde a regra vale.
+    """
+
+    PROPOSTA, ATIVA, DESCARTADA = "proposta", "ativa", "descartada"
+    ESTADOS = [(PROPOSTA, "Para revisar"), (ATIVA, "Em uso"), (DESCARTADA, "Descartada")]
+    LAUDO, SECAO, TEMA = "laudo", "secao", "tema"
+    ALCANCES = [(LAUDO, "Todo o laudo"), (SECAO, "A seção"), (TEMA, "O tipo de bloco")]
+
+    secao = models.CharField(max_length=5)
+    tema = models.CharField(max_length=40)
+    alcance = models.CharField(max_length=10, choices=ALCANCES, default=SECAO)
+    texto = models.TextField()
+    justificativa = models.TextField(blank=True, help_text="O que a IA viu na correção, mostrado ao gestor na revisão.")
+    estado = models.CharField(max_length=12, choices=ESTADOS, default=PROPOSTA)
+    origem = models.ForeignKey(Avaliacao, null=True, blank=True, on_delete=models.SET_NULL, related_name="regras")
+    criado_em = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-id"]
+        verbose_name = "regra aprendida"
+        verbose_name_plural = "regras aprendidas"
+
+    def __str__(self):
+        return self.texto
+
+    @property
+    def rotulo_do_tema(self):
+        return secoes.secao(self.secao).rotulo_tipo(self.tema).lstrip("- ")
+
+    @property
+    def opcoes_de_alcance(self):
+        """(valor, rótulo) dos três alcances, com a seção e o tipo de bloco de onde a regra veio."""
+        s = secoes.secao(self.secao)
+        return [
+            (self.LAUDO, "Todo o laudo"),
+            (self.SECAO, f"Só a seção {s.chave} {s.rotulo}"),
+            (self.TEMA, f"Só os blocos de {self.rotulo_do_tema} da seção {s.chave}"),
+        ]
 
 
 class Exemplo(models.Model):
