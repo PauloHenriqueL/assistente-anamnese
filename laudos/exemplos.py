@@ -124,6 +124,11 @@ def pares(autores, secao="4.2", temas_presentes=None, faixa="", laudo=None, conf
     return [{"tema": ex.tema, "trecho_origem": ex.trecho_origem, "texto": ex.texto} for ex in ordem[: config.maximo]]
 
 
+def mudou(antes, depois):
+    """A edição mexeu de verdade no texto, e não só numa vírgula ou numa palavra."""
+    return 1 - semelhanca(antes, depois) >= MUDANCA_MINIMA_CORRECAO
+
+
 def _texto_da_ia_e_edicao(versoes, autores=None):
     """(última versão da IA, última edição depois dela) de um parágrafo, ou None se não há texto da IA.
 
@@ -159,7 +164,7 @@ def correcoes(autores, secao="4.2", temas_presentes=None, laudo=None, maximo=8):
         if not par or not par[1]:
             continue
         ia, ela = par
-        if 1 - semelhanca(ia.texto, ela.texto) < MUDANCA_MINIMA_CORRECAO:
+        if not mudou(ia.texto, ela.texto):
             continue
         motivos = [
             rotulos.get(m, m)

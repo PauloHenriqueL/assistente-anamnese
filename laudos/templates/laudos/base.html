@@ -50,6 +50,7 @@
       {% if user.papel.tipo == 'gestor' %}{# analista não avalia, então não tem o que ver aqui #}
       <a class="item-menu" href="{% url 'estatisticas' %}" {% if rota == 'estatisticas' %}aria-current="page"{% endif %}>
         {% include 'laudos/componentes/icone.html' with nome='avaliacoes' tamanho=21 %}<span>Avaliações</span>
+        {% if regras_para_revisar %}<span class="contador-pill selo-menu" title="Regras para revisar">{{ regras_para_revisar }}</span>{% endif %}
       </a>
       {% endif %}
     </nav>

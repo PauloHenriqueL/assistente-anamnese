@@ -29,7 +29,7 @@ from django.conf import settings
 from django.db import close_old_connections, connection, connections, transaction
 from django.utils import timezone
 
-from . import conferencia, exemplos, gemini, papeis, perfil, prompt, secoes
+from . import aprendizado, conferencia, exemplos, gemini, papeis, perfil, prompt, secoes
 from .models import Avaliacao, Exemplo, Laudo, Mensagem, Paragrafo, Versao
 
 logger = logging.getLogger(__name__)
@@ -355,7 +355,7 @@ def preparar(
         secao,
         exemplos.estilo(secao.chave, caso, candidatos_estilo),
         exemplos.pares(padrao, secao.chave, tipos_presentes, caso["faixa"], laudo=laudo, config=config),
-        exemplos.reforcos(padrao, secao.chave),
+        "\n".join(filter(None, [aprendizado.ativas(secao, tipos_presentes), exemplos.reforcos(padrao, secao.chave)])),
         exemplos.correcoes(padrao, secao.chave, tipos_presentes, laudo=laudo, maximo=config.correcoes)
         if config.correcoes else (),
     )
@@ -586,6 +586,9 @@ def avaliar_versao(versao, tipo, motivos=(), comentario="", autor=None):
     ).exists()
     if not repetida:
         Avaliacao.objects.create(versao=versao, tipo=tipo, motivos=motivos, comentario=comentario, autor=autor)
+        if tipo == Avaliacao.DESLIKE:
+            # Só depois de tudo gravado (inclusive a edição que vem junto) a IA procura a preferência por trás da correção.
+            transaction.on_commit(aprendizado.agendar)
     if tipo == Avaliacao.LIKE:
         Exemplo.objects.update_or_create(
             versao=versao,

@@ -7,9 +7,9 @@ from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
-from . import exemplos, gemini, papeis, secoes, servico
+from . import conferencia, exemplos, gemini, papeis, secoes, servico
 from .extracao import ArquivoInvalido, texto_do_arquivo
-from .models import Avaliacao, Exemplo, Laudo, Paragrafo, Versao
+from .models import Avaliacao, Exemplo, Laudo, Paragrafo, RegraAprendida, Versao
 
 
 # Laudo que a pessoa não alcança responde 404, para não revelar nem que ele existe.
@@ -287,5 +287,26 @@ def estatisticas(request):
             ],
             "reforcos": [(titulo, texto) for titulo, texto in reforcos if texto],
             "edicoes_por_mes": exemplos.edicoes_por_mes(request.user),
+            "regras_propostas": RegraAprendida.objects.filter(estado=RegraAprendida.PROPOSTA),
+            "regras_ativas": RegraAprendida.objects.filter(estado=RegraAprendida.ATIVA),
         },
     )
+
+
+@require_POST
+def regra(request, regra_id):
+    """O gestor decide uma regra aprendida: usa (com o texto e o alcance como estiverem no formulário) ou descarta."""
+    if not papeis.eh_gestor(request.user):
+        raise Http404("Só gestores decidem as regras.")
+    aprendida = get_object_or_404(RegraAprendida, id=regra_id)
+    if request.POST.get("acao") == "descartar":
+        aprendida.estado = RegraAprendida.DESCARTADA
+    else:
+        # Sem aspas, como a regra proposta pela IA: ela vai para o prompt do laudo.
+        texto, alcance = conferencia.tirar_aspas(request.POST.get("texto", "")), request.POST.get("alcance")
+        if not texto or alcance not in dict(RegraAprendida.ALCANCES):
+            messages.error(request, "A regra precisa de um texto e de um alcance.")
+            return redirect("estatisticas")
+        aprendida.texto, aprendida.alcance, aprendida.estado = texto, alcance, RegraAprendida.ATIVA
+    aprendida.save(update_fields=["texto", "alcance", "estado"])
+    return redirect("estatisticas")

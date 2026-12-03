@@ -13,6 +13,7 @@ from django.conf import settings
 from pydantic import BaseModel
 
 from functools import lru_cache
+from typing import Literal
 
 from pydantic import create_model
 
@@ -51,6 +52,14 @@ class ItemVerificacao(BaseModel):
 
 class RespostaVerificacao(BaseModel):
     itens: list[ItemVerificacao]
+
+
+class RegraProposta(BaseModel):
+    """Regra de escrita tirada de uma correção dela. `regra` vazia = a correção não revela preferência."""
+
+    regra: str
+    justificativa: str
+    alcance: Literal["tema", "secao", "laudo"]
 
 
 class ErroGemini(Exception):
@@ -223,3 +232,8 @@ def gerar(sistema, conteudo, chave_secao="4.2", escolha=None):
 
 def verificar(sistema, conteudo):
     return chamar(sistema, conteudo, RespostaVerificacao, temperatura=0.0, verificacao=True)
+
+
+def propor_regra(sistema, conteudo):
+    """Lê uma correção dela e devolve a preferência de escrita por trás. Usa o modelo da verificação."""
+    return chamar(sistema, conteudo, RegraProposta, temperatura=0.0, verificacao=True)

@@ -2,7 +2,7 @@ from django.contrib import admin
 from django.contrib.auth import get_user_model
 from django.contrib.auth.admin import UserAdmin
 
-from .models import Avaliacao, Exemplo, Laudo, Mensagem, Paragrafo, Papel, Versao
+from .models import Avaliacao, Exemplo, Laudo, Mensagem, Paragrafo, Papel, RegraAprendida, Versao
 
 User = get_user_model()
 
@@ -69,6 +69,12 @@ class AvaliacaoAdmin(admin.ModelAdmin):
 class ExemploAdmin(admin.ModelAdmin):
     list_display = ("tema", "fonte", "dono", "grupo", "ativo", "criado_em")
     list_filter = ("fonte", "tema", "ativo")
+
+
+@admin.register(RegraAprendida)
+class RegraAprendidaAdmin(admin.ModelAdmin):
+    list_display = ("texto", "estado", "alcance", "secao", "tema", "criado_em")
+    list_filter = ("estado", "alcance", "secao")
 
 
 admin.site.register(Mensagem)
