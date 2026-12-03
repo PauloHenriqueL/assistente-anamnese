@@ -269,6 +269,7 @@ input.arquivo::file-selector-button {
 .regra > .apagado { margin: 6px 0 0; }
 .regra-acoes { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-top: 10px; }
 .regra-botoes { display: flex; gap: 8px; margin-left: auto; }
+.regra-acoes .campo-modelo > span { white-space: nowrap; }
 
 /* ── Listas, tabelas e indicadores ──────────────────────── */
 

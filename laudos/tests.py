@@ -1616,10 +1616,17 @@ class RegrasAprendidasTestes(TestCase):
         self.assertEqual(list(aprendizado.pendentes()), [])
 
     def test_D006_CA1_reenvio_e_ia_sem_regra_nao_criam_proposta(self):
+        # As aspas saem da regra antes de ela ser guardada: no prompt do laudo, aspas são proibidas.
+        com_aspas = gemini.RegraProposta(regra='Escreva “a mãe”, e não "genitora".', justificativa="Trocou a palavra.", alcance="laudo")
+        outro = Paragrafo.objects.create(laudo=self.laudo, tema="social")
+        v = Versao.objects.create(paragrafo=outro, numero=1, texto=palavras("ia"), origem=Versao.GERACAO)
+        self._enviar("avaliar", {"tipo": "deslike", "comentario": "palavra difícil"}, proposta=com_aspas, versao=v)
+        self.assertEqual(RegraAprendida.objects.get().texto, "Escreva a mãe, e não genitora.")
+        RegraAprendida.objects.all().delete()
         vazia = gemini.RegraProposta(regra="  ", justificativa="Só acertou um fato do caso.", alcance="secao")
         self._enviar("editar", {"texto": palavras("dela")}, proposta=vazia).assert_called_once()
         self.assertEqual(RegraAprendida.objects.count(), 0)
-        self.assertIsNotNone(Avaliacao.objects.get(tipo="deslike").analisada_em)
+        self.assertIsNotNone(Avaliacao.objects.get(tipo="deslike", versao=self.versao).analisada_em)
         # A tela reenvia a mesma edição quando a conexão cai: não há avaliação nova para analisar.
         self._enviar("editar", {"texto": palavras("dela")}).assert_not_called()
 

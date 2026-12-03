@@ -16,7 +16,7 @@ from django.db import connections
 from django.db.models import Q
 from django.utils import timezone
 
-from . import exemplos, gemini, papeis, secoes
+from . import conferencia, exemplos, gemini, papeis, secoes
 from .models import Avaliacao, RegraAprendida, Versao
 
 logger = logging.getLogger(__name__)
@@ -32,8 +32,8 @@ Você observa as correções que uma neuropsicóloga faz nos textos que uma IA e
 Você recebe a seção do laudo e o tipo de bloco, o texto que a IA escreveu, o texto como ela reescreveu (quando ela editou), os motivos que ela marcou, o comentário dela e as regras que já existem.
 
 Escreva uma única regra, numa frase curta e direta, no imperativo. A regra precisa:
-- valer para outros pacientes. Ela trata da escrita: palavras, tom, ordem, tamanho, estrutura, o que entra e o que fica de fora. Nunca cite nome, idade, diagnóstico ou fato do caso.
-- ser concreta o bastante para mudar o próximo texto, como troque tal palavra por tal, abra o parágrafo de tal forma ou não termine com frase de resumo. Regra vaga, como escreva com mais clareza, não serve.
+- valer para outros pacientes. Ela descreve o padrão de escrita que a correção revela (palavras, tom, ordem, tamanho, estrutura, o que entra e o que fica de fora), e não o conteúdo deste bloco: fale em fatos do mesmo assunto, e não no horário de dormir ou no café que aparecem no texto. Nunca cite nome, idade, diagnóstico ou fato do caso.
+- ser concreta o bastante para mudar o próximo texto. Quando ela troca palavras ou expressões, cite as trocas, como em escreva a mãe, e não genitora. Quando ela muda a estrutura, diga a estrutura, como em junte numa frase só os fatos do mesmo assunto ou não feche o parágrafo com frase de resumo. Regra vaga, como escreva com mais clareza, não serve.
 - dizer o que fazer, e não só o que evitar, sempre que der.
 
 Devolva regra vazia quando:
@@ -41,7 +41,7 @@ Devolva regra vazia quando:
 - a mudança é pequena demais ou ambígua demais para revelar uma preferência.
 - uma regra que já existe diz a mesma coisa, esteja ela em uso, para revisar ou descartada. Regra descartada é algo que ela não quer: não proponha de novo.
 
-alcance: tema, quando a regra só faz sentido neste tipo de bloco. secao, quando vale para a seção inteira. laudo, quando trata do jeito de escrever em qualquer seção, como a escolha de palavras.
+alcance: tema, só quando a regra trata de algo próprio deste tipo de bloco. secao, quando vale para a seção inteira; na dúvida entre os dois, secao. laudo, quando trata do jeito de escrever em qualquer seção, como a escolha de palavras.
 justificativa: uma frase para ela, dizendo o que você viu na correção, sem dados do paciente.
 """
 
@@ -104,11 +104,13 @@ def analisar(avaliacao):
     regra = None
     if _ensina(avaliacao, reescrita):
         proposta = gemini.propor_regra(INSTRUCAO, _conteudo(avaliacao, reescrita))
-        if proposta.regra.strip():
+        # Sem aspas, como o resto do prompt: a regra vai para a IA que escreve o laudo, onde aspas são proibidas.
+        texto = conferencia.tirar_aspas(proposta.regra)
+        if texto:
             paragrafo = avaliacao.versao.paragrafo
             regra = RegraAprendida.objects.create(
                 secao=paragrafo.secao, tema=paragrafo.tema, alcance=proposta.alcance.value,
-                texto=proposta.regra.strip(), justificativa=proposta.justificativa.strip(), origem=avaliacao,
+                texto=texto, justificativa=proposta.justificativa.strip(), origem=avaliacao,
             )
     avaliacao.analisada_em = timezone.now()
     avaliacao.save(update_fields=["analisada_em"])
