@@ -185,7 +185,7 @@ def _classificar(erro):
 
 def _registrar(etapa, secao, laudo_id, escolha, verificacao, inicio, entrada, saida, erro=""):
     """Grava a chamada para investigação e custo. Uma falha aqui nunca derruba a geração."""
-    from django.db import close_old_connections, connection
+    from django.db import close_old_connections, connection, transaction
 
     from .models import ChamadaIA
 
@@ -193,12 +193,14 @@ def _registrar(etapa, secao, laudo_id, escolha, verificacao, inicio, entrada, sa
     try:
         if not connection.in_atomic_block:
             close_old_connections()  # o Neon fecha conexões paradas enquanto a IA pensa
-        ChamadaIA.objects.create(
-            etapa=etapa, laudo_id=laudo_id, secao=secao or "", modelo=modelo_escolhido or modelo(verificacao),
-            raciocinio=esforco or "", tokens_entrada=entrada, tokens_saida=saida,
-            segundos=round(time.monotonic() - inicio, 1), versao=os.environ.get("RENDER_GIT_COMMIT", "local")[:12],
-            erro=erro[:500],
-        )
+        # Savepoint próprio: uma falha aqui não quebra a transação de quem chamou (a régua roda numa só).
+        with transaction.atomic():
+            ChamadaIA.objects.create(
+                etapa=etapa, laudo_id=laudo_id, secao=secao or "", modelo=modelo_escolhido or modelo(verificacao),
+                raciocinio=esforco or "", tokens_entrada=entrada, tokens_saida=saida,
+                segundos=round(time.monotonic() - inicio, 1), versao=os.environ.get("RENDER_GIT_COMMIT", "local")[:12],
+                erro=erro[:500],
+            )
     except Exception:
         logger.exception("Falha ao registrar a chamada à IA")
 
@@ -222,8 +224,14 @@ def chamar(sistema, conteudo, esquema, temperatura, verificacao=False, escolha=N
                 time.sleep(espera)
                 continue
             logger.error("Falha na chamada à IA (%s, %s): %s", provedor(), modelo(verificacao), erro)
-            _registrar(etapa, secao, laudo_id, escolha, verificacao, inicio, 0, 0, str(erro))
-            raise ErroGemini(_mensagem_de_erro(str(erro), sem_cota, passageiro, tentativa)) from erro
+            amigavel = _mensagem_de_erro(str(erro), sem_cota, passageiro, tentativa)
+            # Só o tipo do erro e a mensagem nossa: o texto do SDK pode repetir o que foi enviado.
+            codigo = getattr(erro, "status_code", None) or getattr(erro, "code", None)
+            _registrar(
+                etapa, secao, laudo_id, escolha, verificacao, inicio, 0, 0,
+                f"{type(erro).__name__}{f' {codigo}' if codigo else ''}: {amigavel}",
+            )
+            raise ErroGemini(amigavel) from erro
     _registrar(etapa, secao, laudo_id, escolha, verificacao, inicio, entrada, saida)
     if not texto:
         raise ErroGemini("A IA devolveu uma resposta vazia. Tente enviar a mensagem de novo.")

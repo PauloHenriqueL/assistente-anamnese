@@ -361,7 +361,8 @@ class OpenAITestes(TestCase):
             gemini.gerar("sistema", "conteúdo", "4.2", laudo_id=laudo.id)
         falha = ChamadaIA.objects.first()
         self.assertEqual((falha.etapa, falha.tokens_entrada), ("gerar", 0))
-        self.assertIn("401", falha.erro)
+        self.assertTrue(falha.erro.startswith("RuntimeError: A IA não conseguiu responder."))
+        self.assertNotIn("invalid_api_key", falha.erro)  # sem o texto cru do SDK, que pode repetir o enviado
         # O uso aparece por mês e etapa na tela de Avaliações do gestor.
         self.client.force_login(dona)
         tela = self.client.get("/estatisticas/")
@@ -1810,11 +1811,13 @@ class ReguaTestes(TestCase):
             ChamadaIA.objects.create(etapa="gerar", laudo_id=laudo_id, secao=chave, modelo="m", tokens_entrada=1000, tokens_saida=50, segundos=2)
             return resposta(par("novo", secoes.secao(chave).chaves_tipos[0], texto="Texto curto sem número algum " * 5))
 
-        saida = tempfile.NamedTemporaryFile(suffix=".md", delete=False).name
+        with tempfile.NamedTemporaryFile(suffix=".md", delete=False) as arquivo:
+            saida = arquivo.name
         with mock.patch.object(gemini, "gerar", side_effect=gerar), \
              mock.patch.object(gemini, "verificar", return_value=verificacao(("N1", [], ["frase inventada"]))):
             call_command("regua", caso=["adulto_tdah", "crianca_tea"], secao=["2", "4.4"], saida=saida, stdout=io.StringIO())
-        relatorio = open(saida, encoding="utf-8").read()
+        with open(saida, encoding="utf-8") as arquivo:
+            relatorio = arquivo.read()
         self.assertIn("| 2 | 2 | 2 | 50 | 0 | 2 | 0 | 0 | 4 | 4000 | 200 | 8 |", relatorio)  # 2 casos, um bloco cada, reescrito uma vez
         self.assertIn("| crianca_tea | 4.4 |", relatorio)
         self.assertIn("### adulto_tdah · 2", relatorio)
