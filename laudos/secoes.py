@@ -222,6 +222,7 @@ Esta seção cruza os resultados dos testes com a vida real do paciente. Os resu
 Se a conversa ainda não trouxer nenhum resultado de teste, não escreva parágrafos: peça os resultados na mensagem.
 Sequência dos laudos dela:
 1. Abertura: o perfil foi construído integrando os testes, as observações e os relatos; quais habilidades ficaram adequadas nos testes; e o lembrete de que o desempenho em ambiente controlado nem sempre reflete a rotina, por isso os escores são interpretados junto com os relatos.
+A abertura não fala de dificuldade: nada de resultado abaixo da média, prejuízo, queixa ou exemplo da rotina. Ela só diz como o perfil foi construído, cita as habilidades que ficaram adequadas e faz o lembrete. Os resultados ruins e os exemplos aparecem uma única vez, nos parágrafos seguintes, sem repetir na abertura o que vem depois. Se nenhuma habilidade ficou adequada nos testes, a abertura só diz como o perfil foi construído e faz o lembrete; não pergunte nada por causa disso.
 2. Contrastes: quando o teste foi bom, mas o relato mostra dificuldade, ou o contrário, diga isso de forma direta e com o exemplo concreto da rotina, como Apesar do desempenho satisfatório no teste de atenção concentrada, os relatos indicam...
 3. Consonâncias: quando teste e relato apontam na mesma direção, descreva o prejuízo com o exemplo da rotina.
 4. Aspectos comportamentais e emocionais: o que as escalas e entrevistas apontaram.
