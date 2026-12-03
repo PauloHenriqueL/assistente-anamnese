@@ -1,51 +1,108 @@
 {
  "aviso": "Casos 100% fictícios, escritos para a régua de qualidade (comando regua). Nenhum é paciente real.",
  "casos": [
-  {"id": "adulto_tdah", "paciente": "Bruno Teste",
+  {
+   "id": "adulto_tdah",
+   "paciente": "Bruno Teste",
    "anamnese": "Bruno - 29a - fictício\nQueixa: procurou avaliação por sugestão da psicóloga; dificuldade de concluir tarefas.\nEscola: notas boas até o ensino médio; na faculdade de engenharia começou a atrasar trabalhos; trancou um semestre.\nAtenção: se distrai com o celular em reuniões; perde o fio de conversas longas; esquece compromissos se não anotar.\nRotina: usa alarmes para tudo; mesmo assim chega atrasado; mesa bagunçada.\nSocial: grupo pequeno de amigos da escola; prefere encontros em casa; se cansa em festas.\nSono: dorme por volta de 1h; acorda cansado; café 3x ao dia.\nSaúde: rinite.\nMedicação: não faz uso.\nHF: pai com diagnóstico de TDAH na vida adulta.\nProfissionais: psicóloga há 8 meses.",
-   "mensagens": {"4.3": "Entrevista com a mãe: desde criança perdia material e esquecia recados; hoje ela ainda liga para lembrar de consultas; nega atraso no desenvolvimento.",
-                 "5.1": "Resultados: atenção concentrada percentil 10; atenção alternada média inferior; memória de trabalho média; Torre de Londres abaixo da média; ASRS positiva para desatenção.",
-                 "5.2": "Fechei TDAH apresentação predominantemente desatenta, CID-11 6A05.0. Descartei ansiedade generalizada: ansiedade só antes de prazos, ligada aos atrasos."}},
-  {"id": "crianca_tea", "paciente": "Lucas Teste",
+   "mensagens": {
+    "4.3": "Entrevista com a mãe: desde criança perdia material e esquecia recados; hoje ela ainda liga para lembrar de consultas; nega atraso no desenvolvimento.",
+    "5.1": "Resultados: atenção concentrada percentil 10; atenção alternada média inferior; memória de trabalho média; Torre de Londres abaixo da média; ASRS positiva para desatenção.",
+    "5.2": "Fechei TDAH apresentação predominantemente desatenta, CID-11 6A05.0. Descartei ansiedade generalizada: ansiedade só antes de prazos, ligada aos atrasos.",
+    "6": "Psicoterapia: continuidade com a psicóloga, abordagem TCC. Psiquiatria para avaliar medicação."
+   }
+  },
+  {
+   "id": "crianca_tea",
+   "paciente": "Lucas Teste",
    "anamnese": "Lucas - 7a - fictício - formulário respondido pela mãe\nGestação: sem intercorrências, parto cesárea 39 semanas.\nMarcos: andou com 1 ano e 3 meses; primeiras palavras com 2 anos e meio.\nEscola: 2º ano; professora relata que brinca sozinho no recreio; dificuldade em trabalhos em grupo.\nQueixa: escola sugeriu avaliação por dificuldade de interação.\nSocial: não olha nos olhos quando conversa; gosta de falar só sobre dinossauros; não entende brincadeiras de faz de conta.\nSensorial: tampa os ouvidos com barulho de liquidificador; recusa roupas com etiqueta.\nRotina: fica muito irritado quando muda o caminho da escola.\nAlimentação: come poucos alimentos, só os de cor clara.\nSono: demora para dormir.\nMedicação: não faz uso.\nHF: tio materno com diagnóstico de autismo.\nProfissionais: fonoaudióloga há 1 ano.",
-   "mensagens": {"4.3": "Relatório escolar de março de 2026: participa das aulas, lê bem, mas evita o grupo e chora quando a rotina muda. Contato com a fonoaudióloga: atraso de linguagem superado, ainda dificuldade na pragmática.",
-                 "4.4": "Pouco contato visual, falou bastante sobre dinossauros, precisou de pausas e de antecipação das atividades.",
-                 "5.1": "Resultados: QI total na média; compreensão verbal média; SRS-2 com escore elevado em comunicação social; atenção na média.",
-                 "5.2": "Fechei TEA nível 1 de suporte, sem deficiência intelectual. Descartei TDAH: atenção na média e distração só fora dos interesses."}},
-  {"id": "adolescente_ansiedade", "paciente": "Marina Teste",
+   "mensagens": {
+    "4.3": "Relatório escolar de março de 2026: participa das aulas, lê bem, mas evita o grupo e chora quando a rotina muda. Contato com a fonoaudióloga: atraso de linguagem superado, ainda dificuldade na pragmática.",
+    "4.4": "Pouco contato visual, falou bastante sobre dinossauros, precisou de pausas e de antecipação das atividades.",
+    "5.1": "Resultados: QI total na média; compreensão verbal média; SRS-2 com escore elevado em comunicação social; atenção na média.",
+    "5.2": "Fechei TEA nível 1 de suporte, sem deficiência intelectual. Descartei TDAH: atenção na média e distração só fora dos interesses.",
+    "6": "Psicoterapia: início com abordagem ABA. Manter fonoaudiologia. Orientações para a escola. Reavaliação em 2 anos."
+   }
+  },
+  {
+   "id": "adolescente_ansiedade",
+   "paciente": "Marina Teste",
    "anamnese": "Marina - 16a - fictício\nQueixa: mãe procurou por queda nas notas e crises de choro antes de provas.\nEscola: 2º ano do ensino médio; sempre boa aluna; neste ano tirou notas baixas em matemática e física.\nAnsiedade: dor de barriga antes de provas; acorda à noite pensando nas tarefas; medo de decepcionar os pais.\nHumor: chora com facilidade; nega pensamentos de morte.\nSocial: duas amigas próximas; evita apresentar trabalhos em sala.\nSono: demora mais de uma hora para dormir em véspera de prova.\nSaúde: sem doenças.\nMedicação: sertralina 50 mg há 3 meses, prescrita pela psiquiatra.\nHF: mãe com ansiedade.\nProfissionais: psiquiatra há 3 meses.",
-   "mensagens": {"4.3": "Contato com a psiquiatra: iniciou sertralina há 3 meses, com melhora parcial do sono; pediu avaliação para descartar TDAH.",
-                 "5.1": "Resultados: atenção concentrada média; memória de trabalho média superior; funções executivas preservadas; BAI com ansiedade moderada.",
-                 "5.2": "Fechei transtorno de ansiedade generalizada. Descartei TDAH: atenção e funções executivas preservadas e queda só neste ano."}},
-  {"id": "adulto_sem_alteracao", "paciente": "Rafael Teste",
+   "mensagens": {
+    "4.3": "Contato com a psiquiatra: iniciou sertralina há 3 meses, com melhora parcial do sono; pediu avaliação para descartar TDAH.",
+    "5.1": "Resultados: atenção concentrada média; memória de trabalho média superior; funções executivas preservadas; BAI com ansiedade moderada.",
+    "5.2": "Fechei transtorno de ansiedade generalizada. Descartei TDAH: atenção e funções executivas preservadas e queda só neste ano.",
+    "6": "Psicoterapia: início, abordagem TCC. Manter psiquiatra. Orientações para a escola em provas."
+   }
+  },
+  {
+   "id": "adulto_sem_alteracao",
+   "paciente": "Rafael Teste",
    "anamnese": "Rafael - 41a - fictício\nQueixa: veio por conta própria; esquecimentos no trabalho depois de promoção a gerente.\nTrabalho: gerente há 1 ano; muitas reuniões; esquece de responder e-mails.\nAtenção: diz que se concentra bem em tarefas longas; esquece só quando há muitas demandas ao mesmo tempo.\nEscola: sem dificuldades; formado em administração.\nSono: dorme 6 horas; ronca, segundo a esposa.\nHumor: sente-se pressionado com as metas.\nSaúde: hipertensão controlada.\nMedicação: losartana 50 mg.\nHF: nada a relatar.\nProfissionais: cardiologista.",
-   "mensagens": {"5.1": "Resultados: todos os testes de atenção, memória e funções executivas na média ou acima.",
-                 "5.2": "Sem diagnóstico. Esquecimentos explicados por sobrecarga de demandas e sono curto; sugerir avaliação do sono."}},
-  {"id": "crianca_aprendizagem", "paciente": "Sofia Teste",
+   "mensagens": {
+    "5.1": "Resultados: todos os testes de atenção, memória e funções executivas na média ou acima.",
+    "5.2": "Sem diagnóstico. Esquecimentos explicados por sobrecarga de demandas e sono curto; sugerir avaliação do sono.",
+    "6": "Avaliação do sono com médico do sono. Sem psicoterapia indicada."
+   }
+  },
+  {
+   "id": "crianca_aprendizagem",
+   "paciente": "Sofia Teste",
    "anamnese": "Sofia - 9a - fictício - formulário respondido pelo pai\nGestação: prematura de 34 semanas.\nMarcos: falou e andou na idade esperada.\nEscola: 4º ano; ainda troca letras na escrita; lê devagar; professora encaminhou.\nQueixa: dificuldade de leitura e escrita.\nAtenção: presta atenção nas aulas, mas cansa ao ler.\nHumor: diz que é burra quando erra.\nSocial: muitas amigas; gosta de dançar.\nSono: bom.\nMedicação: não faz uso.\nHF: pai teve dificuldade para ler na infância.\nProfissionais: psicopedagoga há 6 meses.",
-   "mensagens": {"4.3": "Relatório da psicopedagoga de abril de 2026: consciência fonológica abaixo do esperado; troca f/v e p/b; evolução lenta.",
-                 "5.1": "Resultados: QI total médio; leitura de palavras e pseudopalavras muito abaixo da média; consciência fonológica abaixo; atenção média.",
-                 "5.2": "Fechei transtorno específico da aprendizagem com prejuízo na leitura (dislexia), CID-11 6A03.0."}},
-  {"id": "idoso_memoria", "paciente": "Helena Teste",
+   "mensagens": {
+    "4.3": "Relatório da psicopedagoga de abril de 2026: consciência fonológica abaixo do esperado; troca f/v e p/b; evolução lenta.",
+    "5.1": "Resultados: QI total médio; leitura de palavras e pseudopalavras muito abaixo da média; consciência fonológica abaixo; atenção média.",
+    "5.2": "Fechei transtorno específico da aprendizagem com prejuízo na leitura (dislexia), CID-11 6A03.0.",
+    "6": "Manter psicopedagoga. Fonoaudiologia. Orientações para a escola. Psicoterapia: início, TCC, para autoestima."
+   }
+  },
+  {
+   "id": "idoso_memoria",
+   "paciente": "Helena Teste",
    "anamnese": "Helena - 68a - fictício\nQueixa: filha relata esquecimentos há 2 anos; repete as mesmas perguntas.\nMemória: esquece onde guardou objetos; perdeu-se uma vez voltando do mercado.\nRotina: deixou de cozinhar receitas que sabia; ainda cuida das próprias contas com ajuda.\nHumor: mais quieta desde que o marido faleceu, há 3 anos.\nSono: acorda várias vezes à noite.\nEscolaridade: ensino fundamental completo.\nSaúde: diabetes tipo 2 e hipertensão.\nMedicação: metformina 850 mg e enalapril 10 mg.\nHF: mãe teve demência.\nProfissionais: geriatra.",
-   "mensagens": {"4.3": "Entrevista com a filha: notou piora no último ano; a mãe nega os esquecimentos; sem quedas.",
-                 "4.4": "Colaborativa, mas cansou rápido; pediu para repetir instruções várias vezes; humor rebaixado.",
-                 "5.1": "Resultados: memória episódica muito abaixo da média, sem benefício de pistas; fluência verbal abaixo; atenção média inferior; GDS com sintomas depressivos leves."}},
-  {"id": "adulto_depressao", "paciente": "Carla Teste",
+   "mensagens": {
+    "4.3": "Entrevista com a filha: notou piora no último ano; a mãe nega os esquecimentos; sem quedas.",
+    "4.4": "Colaborativa, mas cansou rápido; pediu para repetir instruções várias vezes; humor rebaixado.",
+    "5.1": "Resultados: memória episódica muito abaixo da média, sem benefício de pistas; fluência verbal abaixo; atenção média inferior; GDS com sintomas depressivos leves.",
+    "6": "Neurologista ou geriatra para investigação. Psicoterapia: início, TCC. Reavaliação em 1 ano."
+   }
+  },
+  {
+   "id": "adulto_depressao",
+   "paciente": "Carla Teste",
    "anamnese": "Carla - 35a - fictício\nQueixa: dificuldade de concentração desde que voltou ao trabalho depois da licença; suspeita de TDAH.\nAtenção: não consegue ler um livro; relê e-mails várias vezes; antes não era assim.\nHumor: tristeza na maior parte dos dias há 8 meses; perdeu o interesse por correr; chora no carro.\nSono: acorda às 4h e não dorme mais.\nAlimentação: perdeu 6 kg sem querer.\nEscola: sempre boa aluna; sem queixas na infância.\nSaúde: hipotireoidismo.\nMedicação: levotiroxina 50 mcg.\nHF: avó com depressão.\nProfissionais: nenhum.",
-   "mensagens": {"5.1": "Resultados: atenção sustentada média inferior; memória de trabalho média; BDI-II com sintomas moderados.",
-                 "5.2": "Não fecha TDAH: sem sintomas na infância e início recente. Hipótese de episódio depressivo; encaminhar à psiquiatria."}},
-  {"id": "adolescente_tdah_combinado", "paciente": "Pedro Teste",
+   "mensagens": {
+    "5.1": "Resultados: atenção sustentada média inferior; memória de trabalho média; BDI-II com sintomas moderados.",
+    "5.2": "Não fecha TDAH: sem sintomas na infância e início recente. Hipótese de episódio depressivo; encaminhar à psiquiatria.",
+    "6": "Psiquiatria. Psicoterapia: início, TCC."
+   }
+  },
+  {
+   "id": "adolescente_tdah_combinado",
+   "paciente": "Pedro Teste",
    "anamnese": "Pedro - 13a - fictício - entrevista com os pais\nGestação: sem intercorrências.\nMarcos: andou com 10 meses; muito agitado desde bebê.\nEscola: 8º ano; advertências por conversar; esquece material; notas oscilam.\nComportamento: interrompe os outros; não consegue esperar a vez; mexe as pernas o tempo todo.\nAtenção: começa o dever e não termina; perde objetos toda semana.\nSocial: muitos amigos; briga às vezes por impulsividade.\nSono: dorme tarde no celular.\nMedicação: não faz uso.\nHF: pai acha que tem o mesmo jeito.\nProfissionais: pediatra.",
-   "mensagens": {"4.3": "Relatório escolar de 2026: aluno inteligente, participativo, mas interrompe a aula e não entrega tarefas; duas advertências no semestre.",
-                 "5.1": "Resultados: atenção concentrada e alternada abaixo da média; controle inibitório abaixo; QI médio superior; SNAP-IV positivo para desatenção e hiperatividade pelos pais e pela escola.",
-                 "5.2": "Fechei TDAH apresentação combinada, CID-11 6A05.2."}},
-  {"id": "adulto_altas_habilidades", "paciente": "Joana Teste",
+   "mensagens": {
+    "4.3": "Relatório escolar de 2026: aluno inteligente, participativo, mas interrompe a aula e não entrega tarefas; duas advertências no semestre.",
+    "5.1": "Resultados: atenção concentrada e alternada abaixo da média; controle inibitório abaixo; QI médio superior; SNAP-IV positivo para desatenção e hiperatividade pelos pais e pela escola.",
+    "5.2": "Fechei TDAH apresentação combinada, CID-11 6A05.2.",
+    "6": "Psiquiatria. Psicoterapia: início, TCC. Orientações para a escola."
+   }
+  },
+  {
+   "id": "adulto_altas_habilidades",
+   "paciente": "Joana Teste",
    "anamnese": "Joana - 27a - fictício\nQueixa: sempre se sentiu diferente; aprende rápido e se entedia; quer entender se tem altas habilidades.\nEscola: alfabetizou-se sozinha aos 4 anos; pulou um ano; tédio nas aulas.\nInteresses: estuda física e música por conta própria; aprendeu três idiomas.\nSocial: poucas amigas; prefere conversar com pessoas mais velhas.\nHumor: períodos de desânimo quando não tem desafio.\nSono: bom.\nMedicação: não faz uso.\nHF: nada a relatar.\nProfissionais: nenhum.",
-   "mensagens": {"5.1": "Resultados: QI total muito superior (percentil 99); compreensão verbal e raciocínio perceptivo muito superiores; atenção e memória acima da média.",
-                 "5.2": "Indicadores de altas habilidades/superdotação na área intelectual. Sem transtorno."}},
-  {"id": "crianca_sem_material", "paciente": "Davi Teste",
+   "mensagens": {
+    "5.1": "Resultados: QI total muito superior (percentil 99); compreensão verbal e raciocínio perceptivo muito superiores; atenção e memória acima da média.",
+    "5.2": "Indicadores de altas habilidades/superdotação na área intelectual. Sem transtorno.",
+    "6": "Psicoterapia: início, abordagem humanista, para manejo do desânimo. Sem outros encaminhamentos."
+   }
+  },
+  {
+   "id": "crianca_sem_material",
+   "paciente": "Davi Teste",
    "anamnese": "Davi - 6a - fictício\nQueixa: mãe preocupada porque é muito tímido.\nEscola: 1º ano.",
-   "mensagens": {}}
+   "mensagens": {}
+  }
  ]
 }

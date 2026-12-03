@@ -406,7 +406,7 @@ dialog.modal::backdrop { background: rgba(0,0,0,.6); }
 .mt { margin-top: 20px; }
 
 @media (max-width: 1000px) {
-  .laudo { grid-template-columns: 1fr; }
+  .laudo { grid-template-columns: minmax(0, 1fr); }
   /* minmax(0, …): uma tabela larga não alarga a coluna além da tela. */
   .grade-lista { grid-template-columns: minmax(0, 1fr); }
   .conversa { position: static; height: auto; }
@@ -502,12 +502,12 @@ input[type='password']:focus { outline: none; border-color: var(--marrs-dark); }
 .ficha .laudo { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); }
 
 @media (max-width: 1250px) {
-  .ficha .laudo { grid-template-columns: 1fr; }
+  .ficha .laudo { grid-template-columns: minmax(0, 1fr); }
   .ficha .conversa { position: static; height: auto; }
   .ficha .mensagens { max-height: 55vh; }
 }
 @media (max-width: 800px) {
-  .ficha { grid-template-columns: 1fr; }
+  .ficha { grid-template-columns: minmax(0, 1fr); }
   .ficha-lateral { position: static; }
 }
 
