@@ -1882,3 +1882,10 @@ class ChecagemFinalTestes(TestCase):
             self.client.force_login(usuaria("bia"))
             self.assertEqual(self.client.post(f"/laudos/{self.laudo.id}/checar/").status_code, 404)
         checar.assert_not_called()
+
+
+class AjustesTestes(TestCase):
+    def test_B003_favicon_responde_sem_login(self):
+        r = self.client.get("/favicon.ico")
+        self.assertEqual(r.status_code, 301)
+        self.assertTrue(r["Location"].endswith("laudos/icone.svg"))

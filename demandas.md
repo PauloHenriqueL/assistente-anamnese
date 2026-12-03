@@ -21,10 +21,10 @@ Fora do objetivo, por decisão dele: a proteção de dados (D-001) e os demais i
 ## Bloqueado (precisa do Paulo)
 —
 ## Bugs
-- B-002 Rolagem horizontal no celular nas telas de seção que já têm conversa ou blocos — /laudos/<id>/secao/<chave>/ em 390px — entrar no celular, abrir uma seção com blocos e rolar até o campo de mensagem: o botão Enviar e o painel de blocos ficam cortados (já acontecia na 4.2)
-- B-003 /favicon.ico responde 404 — qualquer tela — abrir o console do navegador
+—
 
 ## Feito
+- B-002 Rolagem horizontal no celular e B-003 favicon 404 — 2026-12-03 (também: régua com mensagens para a seção 6)
 - D-008 Conferência com modelo mais forte — sem PR — 2026-12-03 (Paulo decidiu manter gpt-6-luna: os modelos mais caros empataram nos erros plantados)
 - D-010 Checagem final antes de copiar o laudo — PR #7 — 2026-12-03
 - D-009 Registro das chamadas e régua de qualidade — PR #7 — 2026-12-03
