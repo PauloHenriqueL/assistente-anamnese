@@ -10,7 +10,22 @@ Fora do objetivo, por decisão dele: a proteção de dados (D-001) e os demais i
 
 ## Em andamento
 
-—
+### D-012 Visual interno sem mudar o que o sistema faz
+- Branch: d012-visual-interno · PR: —
+- Pedido: leitura confortável e menos ruído, com a mesma paleta e as mesmas fontes. Piloto na tela da seção; depois visão geral, lista, avaliações e entrar, cada uma com antes e depois.
+- Critérios de aceite:
+  - CA1: na tela da seção em 1440px, a coluna do texto é a principal, o título não quebra e os botões do topo não quebram.
+  - CA2: na conversa, cada bloco aparece resumido (tema, primeira linha e "ver no texto"); o bloco completo e as ações ficam só na coluna do texto.
+  - CA3: em cada bloco ficam à vista Gostei, Não gostei e Editar; Copiar, Inserir abaixo e Excluir vão para um menu "mais".
+  - CA4: o aviso de menos de 80 palavras vira distintivo discreto no cabeçalho do bloco; faltou e sem apoio continuam visíveis.
+  - CA5: texto do laudo alinhado à esquerda, 16px, entrelinha 1.6, de 65 a 75 caracteres por linha; nada abaixo de 12px; títulos de seção em caixa normal na tela.
+  - CA6: o aviso de exemplos não carregados aparece só para superusuário, sem comando de terminal.
+  - CA7: enquanto a IA escreve, aparece um bloco esqueleto com o tempo decorrido.
+  - CA8: movimentos de 150 a 200 ms, respeitando prefers-reduced-motion; sem erro no console.
+- Fora (pela regra de 2026-12-03 de focar só no computador): abas e seletor de seção no celular e prints em 390px, salvo se o Paulo pedir de novo.
+- Feito: —
+- **Próximo passo:** prints do estado atual e lista do que muda, para o ok do Paulo.
+- Bloqueio: ok do Paulo na lista.
 
 ## Fila (em ordem)
 - D-001 LGPD: formalizar retenção, backup e registro de quem acessa o quê (dados de saúde) (antigo: Próximas etapas)
