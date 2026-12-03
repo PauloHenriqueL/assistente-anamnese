@@ -33,7 +33,7 @@ class Migration(migrations.Migration):
             options={
                 'verbose_name': 'regra aprendida',
                 'verbose_name_plural': 'regras aprendidas',
-                'ordering': ['-id'],
+                'ordering': ('-id',),
             },
         ),
     ]
