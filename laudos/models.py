@@ -202,9 +202,9 @@ class RegraAprendida(models.Model):
     """
 
     PROPOSTA, ATIVA, DESCARTADA = "proposta", "ativa", "descartada"
-    ESTADOS = [(PROPOSTA, "Para revisar"), (ATIVA, "Em uso"), (DESCARTADA, "Descartada")]
+    ESTADOS = ((PROPOSTA, "Para revisar"), (ATIVA, "Em uso"), (DESCARTADA, "Descartada"))
     LAUDO, SECAO, TEMA = "laudo", "secao", "tema"
-    ALCANCES = [(LAUDO, "Todo o laudo"), (SECAO, "A seção"), (TEMA, "O tipo de bloco")]
+    ALCANCES = ((LAUDO, "Todo o laudo"), (SECAO, "A seção"), (TEMA, "O tipo de bloco"))
 
     secao = models.CharField(max_length=5)
     tema = models.CharField(max_length=40)
@@ -216,7 +216,7 @@ class RegraAprendida(models.Model):
     criado_em = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        ordering = ["-id"]
+        ordering = ("-id",)
         verbose_name = "regra aprendida"
         verbose_name_plural = "regras aprendidas"
 
