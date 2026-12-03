@@ -24,7 +24,6 @@ import json
 import logging
 import threading
 from datetime import timedelta
-from functools import partial
 
 from django.conf import settings
 from django.db import close_old_connections, connection, connections, transaction
@@ -586,10 +585,10 @@ def avaliar_versao(versao, tipo, motivos=(), comentario="", autor=None):
         criado_em__gte=timezone.now() - timedelta(minutes=2),
     ).exists()
     if not repetida:
-        avaliacao = Avaliacao.objects.create(versao=versao, tipo=tipo, motivos=motivos, comentario=comentario, autor=autor)
+        Avaliacao.objects.create(versao=versao, tipo=tipo, motivos=motivos, comentario=comentario, autor=autor)
         if tipo == Avaliacao.DESLIKE:
             # Só depois de tudo gravado (inclusive a edição que vem junto) a IA procura a preferência por trás da correção.
-            transaction.on_commit(partial(aprendizado.agendar, avaliacao.id))
+            transaction.on_commit(aprendizado.agendar)
     if tipo == Avaliacao.LIKE:
         Exemplo.objects.update_or_create(
             versao=versao,

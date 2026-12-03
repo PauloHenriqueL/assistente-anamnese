@@ -8,7 +8,7 @@
     <h2>O que a IA aprendeu com as suas correções</h2>
     {% if regras_propostas %}<span class="contador-pill">{{ regras_propostas|length }} para revisar</span>{% endif %}
   </div>
-  <p class="cartao-texto discreto">Quando você edita um texto da IA ou comenta um Não gostei, a IA propõe aqui uma regra de escrita. Ela só passa a valer nos próximos textos depois que você aprova, e você pode corrigir a regra antes.</p>
+  <p class="cartao-texto discreto">Quando você edita um texto da IA ou comenta um Não gostei, a IA propõe aqui uma regra de escrita. Ela só passa a valer nos próximos textos depois que você aprova, e você pode corrigir a regra antes. Cada texto recebe as 20 regras mais novas que valem para a seção dele.</p>
   {% for regra in regras_propostas %}
     {% include "laudos/_regra.html" with usar="Usar esta regra" descartar="Descartar" principal=True %}
   {% endfor %}

@@ -4,12 +4,13 @@ Cada "Não gostei" de gestor num texto da IA que traga um comentário ou uma edi
 é mostrado a uma chamada de IA, que devolve a preferência de escrita por trás da
 correção, ou nada. A regra nasce como proposta: só entra no prompt depois que um
 gestor aprova na tela de Avaliações, onde também pode corrigir o texto, mudar o
-alcance ou descartar. Os reforços de `exemplos.py` continuam valendo para o
-"Não gostei" que só tem motivos marcados.
+alcance ou descartar. Os reforços de `exemplos.py` continuam como estavam: contam
+os motivos marcados em todo "Não gostei", inclusive nos que viraram regra.
 """
 
 import logging
 import threading
+from datetime import timedelta
 
 from django.conf import settings
 from django.db import connections
@@ -25,6 +26,10 @@ logger = logging.getLogger(__name__)
 MAXIMO_NO_PROMPT = 20
 # Regras já existentes mostradas à IA, para ela não repetir o que foi proposto, aprovado ou descartado.
 MAXIMO_CONHECIDAS = 40
+# A cada gatilho, a análise também retoma o que ficou pendente há pouco (servidor reiniciado, IA fora do ar).
+JANELA_DE_RETOMADA = timedelta(days=7)
+MAXIMO_POR_GATILHO = 5
+_uma_por_vez = threading.Lock()
 
 INSTRUCAO = """
 Você observa as correções que uma neuropsicóloga faz nos textos que uma IA escreve para os laudos dela. A partir de uma correção, você escreve a regra de escrita que a IA precisa seguir para ela não ter de corrigir a mesma coisa de novo.
@@ -70,9 +75,7 @@ def _ensina(avaliacao, reescrita):
     """Só há o que aprender quando ela disse o que quer: num comentário ou reescrevendo de verdade."""
     if avaliacao.comentario.strip():
         return True
-    return bool(reescrita) and (
-        1 - exemplos.semelhanca(avaliacao.versao.texto, reescrita.texto) >= exemplos.MUDANCA_MINIMA_CORRECAO
-    )
+    return bool(reescrita) and exemplos.mudou(avaliacao.versao.texto, reescrita.texto)
 
 
 def _conteudo(avaliacao, reescrita):
@@ -109,7 +112,7 @@ def analisar(avaliacao):
         if texto:
             paragrafo = avaliacao.versao.paragrafo
             regra = RegraAprendida.objects.create(
-                secao=paragrafo.secao, tema=paragrafo.tema, alcance=proposta.alcance.value,
+                secao=paragrafo.secao, tema=paragrafo.tema, alcance=proposta.alcance,
                 texto=texto, justificativa=proposta.justificativa.strip(), origem=avaliacao,
             )
     avaliacao.analisada_em = timezone.now()
@@ -117,29 +120,31 @@ def analisar(avaliacao):
     return regra
 
 
-def _tentar(avaliacao_id):
-    """A edição ou o "Não gostei" já foi salvo: uma falha da IA aqui só deixa a avaliação pendente."""
-    try:
-        avaliacao = pendentes().filter(id=avaliacao_id).first()
-        if avaliacao:
-            analisar(avaliacao)
-    except Exception:
-        logger.exception("Falha ao procurar uma regra na avaliação %s", avaliacao_id)
+def _tentar():
+    """Analisa as pendentes recentes, uma passada por vez. A edição ou o "Não gostei" já foi salvo:
+    uma falha da IA aqui só deixa a avaliação pendente para o próximo gatilho ou para o comando."""
+    with _uma_por_vez:
+        try:
+            recentes = pendentes().filter(criado_em__gte=timezone.now() - JANELA_DE_RETOMADA)
+            for avaliacao in recentes[:MAXIMO_POR_GATILHO]:
+                analisar(avaliacao)
+        except Exception:
+            logger.exception("Falha ao procurar regras nas avaliações pendentes")
 
 
-def _em_thread(avaliacao_id):
+def _em_thread():
     try:
-        _tentar(avaliacao_id)
+        _tentar()
     finally:
         connections.close_all()  # a thread abre conexões próprias com o banco
 
 
-def agendar(avaliacao_id):
-    """Procura a regra sem segurar a tela: numa thread, como a geração, ou na hora quando não há segundo plano."""
+def agendar():
+    """Procura as regras sem segurar a tela: numa thread, como a geração, ou na hora quando não há segundo plano."""
     if settings.IA_EM_SEGUNDO_PLANO:
-        threading.Thread(target=_em_thread, args=(avaliacao_id,), daemon=True).start()
+        threading.Thread(target=_em_thread, daemon=True).start()
     else:
-        _tentar(avaliacao_id)
+        _tentar()
 
 
 def ativas(secao, temas_presentes=None):

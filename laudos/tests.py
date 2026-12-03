@@ -1646,8 +1646,21 @@ class RegrasAprendidasTestes(TestCase):
     def test_analise_roda_numa_thread_sem_segurar_a_tela(self):
         with mock.patch("threading.Thread") as Thread, self.captureOnCommitCallbacks(execute=True):
             self.client.post(f"/versoes/{self.versao.id}/avaliar/", {"tipo": "deslike", "comentario": "x"}, content_type="application/json")
-        self.assertEqual(Thread.call_args.kwargs["args"], (Avaliacao.objects.get().id,))
         Thread.return_value.start.assert_called_once()
+        self.assertEqual(RegraAprendida.objects.count(), 0)  # a análise ficou para a thread
+
+    def test_gatilho_retoma_a_avaliacao_que_ficou_pendente(self):
+        # A primeira análise falha (IA fora do ar); a correção seguinte analisa as duas.
+        self._enviar("avaliar", {"tipo": "deslike", "comentario": "primeiro"}, falha=gemini.ErroGemini("fora do ar"))
+        self.assertEqual(aprendizado.pendentes().count(), 1)
+        propor = self._enviar("avaliar", {"tipo": "deslike", "comentario": "segundo"})
+        self.assertEqual(propor.call_count, 2)
+        self.assertEqual(aprendizado.pendentes().count(), 0)
+        # Aspas que a gestora escrever ao corrigir a regra também saem.
+        regra = RegraAprendida.objects.first()
+        self.client.post(f"/regras/{regra.id}/", {"acao": "usar", "texto": 'Escreva "a mãe".', "alcance": "laudo"})
+        regra.refresh_from_db()
+        self.assertEqual(regra.texto, "Escreva a mãe.")
 
     def test_D006_CA2_regra_aprovada_entra_no_prompt_conforme_o_alcance(self):
         regras = [RegraAprendida.objects.create(secao="4.2", tema="sono", texto=f"Proposta {i}") for i in range(4)]

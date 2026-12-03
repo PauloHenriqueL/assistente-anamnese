@@ -13,6 +13,7 @@ from django.conf import settings
 from pydantic import BaseModel
 
 from functools import lru_cache
+from typing import Literal
 
 from pydantic import create_model
 
@@ -53,18 +54,12 @@ class RespostaVerificacao(BaseModel):
     itens: list[ItemVerificacao]
 
 
-class Alcance(str, enum.Enum):
-    tema = "tema"
-    secao = "secao"
-    laudo = "laudo"
-
-
 class RegraProposta(BaseModel):
     """Regra de escrita tirada de uma correção dela. `regra` vazia = a correção não revela preferência."""
 
     regra: str
     justificativa: str
-    alcance: Alcance
+    alcance: Literal["tema", "secao", "laudo"]
 
 
 class ErroGemini(Exception):
