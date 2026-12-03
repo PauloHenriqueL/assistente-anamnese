@@ -2,10 +2,10 @@
 <article{% if ancora %} id="p{{ versao.paragrafo_id }}"{% endif %} class="paragrafo{% if av.tipo == 'like' %} curtido{% elif av.tipo == 'deslike' %} descurtido{% endif %}" data-versao="{{ versao.id }}" data-origem="{{ versao.origem }}" data-paragrafo="{{ versao.paragrafo_id }}">
   <header>
     <span class="distintivo marca">{{ versao.paragrafo.rotulo }}</span>
-    <span class="apagado">versão {{ versao.numero }} · {% if versao.origem == 'edicao_usuaria' and versao.autor_id %}{% if versao.autor_id == user.id %}Editado por você{% else %}Editado por {{ versao.autor.get_full_name|default:versao.autor.username }}{% endif %}{% else %}{{ versao.get_origem_display }}{% endif %} · {{ versao.palavras }} palavras</span>
+    {% if versao.curto_demais %}<span class="distintivo aviso-curto" tabindex="0" title="Bloco com menos de {{ versao.minimo }} palavras. Confira se o texto ficou resumido demais.">{% include 'laudos/componentes/icone.html' with nome='alerta' tamanho=13 %} curto</span>{% endif %}
+    <span class="apagado meta">versão {{ versao.numero }} · {% if versao.origem == 'edicao_usuaria' and versao.autor_id %}{% if versao.autor_id == user.id %}Editado por você{% else %}Editado por {{ versao.autor.get_full_name|default:versao.autor.username }}{% endif %}{% else %}{{ versao.get_origem_display }}{% endif %} · {{ versao.palavras }} palavras</span>
   </header>
   <p class="texto">{{ versao.texto|linebreaksbr }}</p>
-  {% if versao.curto_demais %}<p class="alerta">{% include 'laudos/componentes/icone.html' with nome='alerta' tamanho=15 %}<span>Bloco com menos de {{ versao.minimo }} palavras. Confira se o texto ficou resumido demais.</span></p>{% endif %}
   {% if versao.faltou %}<p class="alerta">{% include 'laudos/componentes/icone.html' with nome='alerta' tamanho=15 %}<span>Pode ter ficado de fora: {{ versao.faltou|join:"; " }}</span></p>{% endif %}
   {% if versao.estilo %}<p class="alerta">{% include 'laudos/componentes/icone.html' with nome='alerta' tamanho=15 %}<span>Escrita a conferir: {{ versao.estilo|join:" " }}</span></p>{% endif %}
   {% if versao.sem_apoio %}<p class="alerta">{% include 'laudos/componentes/icone.html' with nome='alerta' tamanho=15 %}<span>Sem apoio no material do caso: {{ versao.sem_apoio|join:"; " }}</span></p>{% endif %}
@@ -13,8 +13,6 @@
     <details class="origem"><summary>Trechos do material usados</summary><ul>{% for t in versao.trechos_origem %}<li>{{ t }}</li>{% endfor %}</ul></details>
   {% endif %}
   <footer>
-    <button type="button" class="botao fantasma" data-acao="copiar" title="Copiar só este bloco">
-      {% include 'laudos/componentes/icone.html' with nome='copiar' tamanho=15 %} <span>Copiar</span></button>
     {% if pode_avaliar %}{# só gestor avalia; o servidor recusa quem tentar por fora #}
     <button type="button" class="botao fantasma botao-like" data-acao="like" title="Bom exemplo">
       {% include 'laudos/componentes/icone.html' with nome='gostei' tamanho=15 %} Gostei</button>
@@ -24,15 +22,22 @@
     {% if editavel %}
       <button type="button" class="botao fantasma" data-acao="editar">
         {% include 'laudos/componentes/icone.html' with nome='editar' tamanho=15 %} Editar</button>
-      {% if dona_do_laudo %}{# montar a seção (inserir, excluir) é só de quem escreve o laudo #}
-      {% if secao.ordem_livre %}
-        <button type="button" class="botao fantasma" data-acao="inserir" data-depois="{{ versao.paragrafo_id }}" title="Inserir um tema novo logo abaixo deste">
-          {% include 'laudos/componentes/icone.html' with nome='mais' tamanho=15 %} Inserir abaixo</button>
-      {% endif %}
-      <button type="button" class="botao fantasma botao-excluir" data-acao="excluir" title="Tirar este bloco da seção">
-        {% include 'laudos/componentes/icone.html' with nome='lixeira' tamanho=15 %} Excluir</button>
-      {% endif %}
     {% endif %}
+    <details class="mais">
+      <summary class="botao fantasma" title="Mais ações" aria-label="Mais ações">⋯</summary>
+      <div class="menu-mais">
+        <button type="button" class="botao fantasma" data-acao="copiar" title="Copiar só este bloco">
+          {% include 'laudos/componentes/icone.html' with nome='copiar' tamanho=15 %} <span>Copiar</span></button>
+        {% if editavel and dona_do_laudo %}{# montar a seção (inserir, excluir) é só de quem escreve o laudo #}
+          {% if secao.ordem_livre %}
+            <button type="button" class="botao fantasma" data-acao="inserir" data-depois="{{ versao.paragrafo_id }}" title="Inserir um tema novo logo abaixo deste">
+              {% include 'laudos/componentes/icone.html' with nome='mais' tamanho=15 %} Inserir abaixo</button>
+          {% endif %}
+          <button type="button" class="botao fantasma botao-excluir" data-acao="excluir" title="Tirar este bloco da seção">
+            {% include 'laudos/componentes/icone.html' with nome='lixeira' tamanho=15 %} Excluir</button>
+        {% endif %}
+      </div>
+    </details>
     {% if av %}
       <span class="distintivo {% if av.tipo == 'like' %}sucesso{% else %}perigo{% endif %} direita">
         {% if av.tipo == 'like' %}Bom exemplo{% else %}Marcado como ruim{% endif %}</span>

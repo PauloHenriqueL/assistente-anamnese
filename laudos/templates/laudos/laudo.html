@@ -28,7 +28,7 @@
             <a href="{% url 'secao' laudo.id item.secao.chave %}" class="item-secao">
               <span class="numero-secao grande">{{ item.secao.chave }}</span>
               <span class="crescer">
-                <span class="titulo-secao">{{ item.secao.titulo }}</span>
+                <span class="titulo-secao">{{ item.secao.rotulo }}</span>
                 <span class="apagado">{{ item.secao.descricao }}</span>
                 {% if item.faltando and not item.blocos %}
                   <span class="aviso-inline">{% include 'laudos/componentes/icone.html' with nome='alerta' tamanho=13 %} Ainda sem: {{ item.faltando|join:", " }}</span>

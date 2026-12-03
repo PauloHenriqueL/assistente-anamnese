@@ -10,8 +10,8 @@
     </div>
     <p class="cartao-texto discreto">Envie a anamnese anotada. O sistema escreve a 4.2 completa e depois você ajusta conversando.</p>
     <div class="cartao-corpo">
-      {% if sem_exemplos %}
-        <p class="aviso erro">Os exemplos dos laudos base ainda não foram carregados. Rode <code>python manage.py carregar_exemplos</code>.</p>
+      {% if sem_exemplos and user.is_superuser %}
+        <p class="aviso erro">Os laudos de exemplo ainda não foram carregados no sistema. Sem eles, a IA escreve sem os modelos de estilo da Amanda.</p>
       {% endif %}
       <form method="post" action="{% url 'novo' %}" enctype="multipart/form-data">
         {% csrf_token %}

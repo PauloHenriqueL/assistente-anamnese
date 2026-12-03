@@ -10,22 +10,7 @@ Fora do objetivo, por decisão dele: a proteção de dados (D-001) e os demais i
 
 ## Em andamento
 
-### D-012 Visual interno sem mudar o que o sistema faz
-- Branch: d012-visual-interno · PR: —
-- Pedido: leitura confortável e menos ruído, com a mesma paleta e as mesmas fontes. Piloto na tela da seção; depois visão geral, lista, avaliações e entrar, cada uma com antes e depois.
-- Critérios de aceite:
-  - CA1: na tela da seção em 1440px, a coluna do texto é a principal, o título não quebra e os botões do topo não quebram.
-  - CA2: na conversa, cada bloco aparece resumido (tema, primeira linha e "ver no texto"); o bloco completo e as ações ficam só na coluna do texto.
-  - CA3: em cada bloco ficam à vista Gostei, Não gostei e Editar; Copiar, Inserir abaixo e Excluir vão para um menu "mais".
-  - CA4: o aviso de menos de 80 palavras vira distintivo discreto no cabeçalho do bloco; faltou e sem apoio continuam visíveis.
-  - CA5: texto do laudo alinhado à esquerda, 16px, entrelinha 1.6, de 65 a 75 caracteres por linha; nada abaixo de 12px; títulos de seção em caixa normal na tela.
-  - CA6: o aviso de exemplos não carregados aparece só para superusuário, sem comando de terminal.
-  - CA7: enquanto a IA escreve, aparece um bloco esqueleto com o tempo decorrido.
-  - CA8: movimentos de 150 a 200 ms, respeitando prefers-reduced-motion; sem erro no console.
-- Fora (pela regra de 2026-12-03 de focar só no computador): abas e seletor de seção no celular e prints em 390px, salvo se o Paulo pedir de novo.
-- Feito: —
-- **Próximo passo:** prints do estado atual e lista do que muda, para o ok do Paulo.
-- Bloqueio: ok do Paulo na lista.
+—
 
 ## Fila (em ordem)
 - D-001 LGPD: formalizar retenção, backup e registro de quem acessa o quê (dados de saúde) (antigo: Próximas etapas)
@@ -39,6 +24,7 @@ Fora do objetivo, por decisão dele: a proteção de dados (D-001) e os demais i
 —
 
 ## Feito
+- D-012 Visual interno: blocos resumidos na conversa, ações secundárias no ⋯, aviso de bloco curto discreto, texto alinhado à esquerda em 16px, nada abaixo de 12px, títulos em caixa normal, esqueleto com tempo enquanto a IA escreve e, com a janela estreita, a troca de seção num botão — 2026-12-03
 - D-011 Aprender mais: texto reescrito por ela vem antes dos likes nos exemplos; ao copiar a seção, um clique aprova os blocos sem avaliação — 2026-12-03
 - B-002 Rolagem horizontal no celular e B-003 favicon 404 — 2026-12-03 (também: régua com mensagens para a seção 6)
 - D-008 Conferência com modelo mais forte — sem PR — 2026-12-03 (Paulo decidiu manter gpt-6-luna: os modelos mais caros empataram nos erros plantados)
@@ -51,6 +37,7 @@ Fora do objetivo, por decisão dele: a proteção de dados (D-001) e os demais i
 - D-000 Adoção do kit — PR #2 — 2026-11-27 (mergeado com CI vermelho por falta de proteção de branch; corrigido em B-001)
 
 ## Decisões
+- 2026-12-03 Visual (D-012): a usuária recusou o layout de meia tela (sem menus laterais e opções escondidas); ficou só o botão de trocar de seção quando a janela fica estreita (até 1250px).
 - 2026-12-03 Conferência continua no gpt-6-luna (D-008): terra e sol empataram com ele nos testes; reavaliar com a régua se a conferência começar a deixar passar erros.
 - 2026-12-03 Paulo: resolver, nesta ordem, aprendizado (D-006), conferência de fontes e números (D-007), modelo da conferência (D-008), medição de qualidade e registro das chamadas (D-009) e checagem final ao copiar (D-010). A proteção de dados fica fora por ora. O Claude opera o Render pelo conector (variáveis e deploy).
 - 2026-11-27 Seções 4.3 e 4.4 são opcionais como base (sem texto, não avisam nem entram no material); o padrão da 4.4 é o texto que o Paulo passou, e a observação dos laudos antigos não vira exemplo (redação antiga do padrão).

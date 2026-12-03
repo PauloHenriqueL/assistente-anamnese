@@ -548,7 +548,7 @@ class SecoesTestes(TestCase):
     def test_visao_geral_lista_as_secoes_em_ordem(self):
         r = self.client.get(f"/laudos/{self.laudo.id}/")
         conteudo = r.content.decode()
-        posicoes = [conteudo.index(s.titulo) for s in secoes.SECOES]
+        posicoes = [conteudo.index(f'<span class="titulo-secao">{s.rotulo}</span>') for s in secoes.SECOES]
         self.assertEqual(posicoes, sorted(posicoes))
 
     def test_cada_secao_abre_e_secao_inexistente_da_404(self):
