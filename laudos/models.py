@@ -76,6 +76,13 @@ class Laudo(models.Model):
             if (v := p.versao_atual()) and (v.faltou or v.sem_apoio or v.estilo)
         ]
 
+    def sem_avaliacao(self, secao):
+        """Versões atuais da seção ainda sem avaliação e sem aviso: as que ela pode aprovar de uma vez ao copiar."""
+        return [
+            v for p in self.paragrafos_atuais(secao)
+            if (v := p.versao_atual()) and not (v.faltou or v.sem_apoio or v.estilo) and not v.avaliacoes.exists()
+        ]
+
     def texto_completo(self):
         partes = []
         for s in secoes.SECOES:

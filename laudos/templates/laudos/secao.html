@@ -81,7 +81,7 @@
               <button type="button" class="botao" data-acao="inserir" data-depois="">
                 {% include 'laudos/componentes/icone.html' with nome='mais' tamanho=15 %} <span>{% if secao.ordem_livre %}Inserir tema{% else %}Inserir bloco{% endif %}</span></button>
               {% endif %}
-              <button type="button" class="botao" id="copiar" data-url="{% url 'texto_secao' laudo.id secao.chave %}" data-rotulo="Copiar seção">
+              <button type="button" class="botao" id="copiar" data-url="{% url 'texto_secao' laudo.id secao.chave %}" data-rotulo="Copiar seção"{% if sem_avaliacao %} data-aprovar="{% url 'aprovar_secao' laudo.id secao.chave %}" data-sem-avaliacao="{{ sem_avaliacao }}"{% endif %}>
                 {% include 'laudos/componentes/icone.html' with nome='copiar' tamanho=15 %} <span>Copiar seção</span></button>
             </div>
           {% endif %}
