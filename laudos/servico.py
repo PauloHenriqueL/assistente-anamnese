@@ -162,7 +162,7 @@ def _verificar(laudo, secao, paragrafos, do_zero=False):
             for p in paragrafos
         )
     )
-    resultado = gemini.verificar(prompt.instrucao_verificacao(secao), conteudo)
+    resultado = gemini.verificar(prompt.instrucao_verificacao(secao), conteudo, secao.chave, laudo.id)
     ids = {p.id for p in paragrafos}
     for item in resultado.itens:
         if item.id not in ids:
@@ -384,7 +384,7 @@ def executar(laudo, secao, sistema, conteudo, do_zero=False, escolha=None, inser
     `escolha` = (modelo, raciocínio) da tela; vale para gerar e reescrever. A verificação usa o padrão.
     Com `insercao`, fica só o bloco do tema inserido, e ele não é juntado a outro do mesmo tema.
     """
-    resposta = gemini.gerar(sistema, conteudo, secao.chave, escolha)
+    resposta = gemini.gerar(sistema, conteudo, secao.chave, escolha, laudo.id)
     _ids_unicos(resposta)
     if insercao:
         _so_o_bloco_inserido(resposta, insercao)
@@ -397,7 +397,7 @@ def executar(laudo, secao, sistema, conteudo, do_zero=False, escolha=None, inser
         for chave in juntados:
             _registro(problemas, chave)["juntado"] = True
         if problemas:
-            reescrita = gemini.gerar(sistema, _pedido_reescrita(conteudo, resposta, problemas), secao.chave, escolha)
+            reescrita = gemini.gerar(sistema, _pedido_reescrita(conteudo, resposta, problemas), secao.chave, escolha, laudo.id)
             por_id = {p.id: p for p in reescrita.paragrafos if p.id in problemas}
             resposta.paragrafos = [por_id.get(p.id, p) for p in resposta.paragrafos]
             refeitos = [p for p in resposta.paragrafos if p.id in por_id]
@@ -663,6 +663,17 @@ def excluir_paragrafo(paragrafo):
 def restaurar_paragrafo(paragrafo):
     paragrafo.ativo = True
     paragrafo.save(update_fields=["ativo"])
+
+
+def contradicoes(laudo):
+    """Contradições entre as seções escritas, apontadas pela IA. Devolve [(títulos das seções, descrição)]."""
+    escritas = [(s, laudo.texto_secao(s.chave)) for s in secoes.SECOES]
+    conteudo = f"# Anamnese\n{laudo.anamnese}\n\n" + "\n\n".join(f"# {s.titulo}\n{texto}" for s, texto in escritas if texto)
+    resposta = gemini.contradicoes(prompt.CONTRADICOES, conteudo, laudo.id)
+    return [
+        ([secoes.POR_CHAVE[c].titulo if c in secoes.POR_CHAVE else c for c in item.secoes], item.descricao.strip())
+        for item in resposta.contradicoes if item.descricao.strip()
+    ]
 
 
 def situacao_das_secoes(laudo):

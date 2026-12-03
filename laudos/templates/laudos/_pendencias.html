@@ -1,0 +1,22 @@
+{% if pendencias %}
+<dialog id="dialogo-pendencias" class="modal largo">
+  <form method="dialog">
+    <header><h3>{{ pendencias|length }} bloco{{ pendencias|pluralize }} ainda com aviso</h3></header>
+    <div class="modal-corpo">
+      <p class="nota">{% include 'laudos/componentes/icone.html' with nome='alerta' tamanho=15 %}<span>A conferência apontou problemas que a reescrita não resolveu. Confira antes de levar o texto para o laudo.</span></p>
+      <ul class="lista pendencias">
+        {% for s, p, v in pendencias %}
+          <li>
+            <a class="nome" href="{% url 'secao' laudo.id s.chave %}#p{{ p.id }}">{{ s.chave }} · {{ p.rotulo|cut:"- " }}</a>
+            <span class="apagado">{% if v.sem_apoio %}sem apoio{% endif %}{% if v.faltou %}{% if v.sem_apoio %}, {% endif %}faltou{% endif %}{% if v.estilo %}{% if v.sem_apoio or v.faltou %}, {% endif %}escrita{% endif %}</span>
+          </li>
+        {% endfor %}
+      </ul>
+      <div class="acoes">
+        <button value="cancelar" class="botao fantasma">Voltar e conferir</button>
+        <button value="ok" class="botao primario">Copiar mesmo assim</button>
+      </div>
+    </div>
+  </form>
+</dialog>
+{% endif %}

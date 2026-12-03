@@ -1,5 +1,5 @@
 {% with av=versao.avaliacao %}
-<article class="paragrafo{% if av.tipo == 'like' %} curtido{% elif av.tipo == 'deslike' %} descurtido{% endif %}" data-versao="{{ versao.id }}" data-origem="{{ versao.origem }}" data-paragrafo="{{ versao.paragrafo_id }}">
+<article{% if ancora %} id="p{{ versao.paragrafo_id }}"{% endif %} class="paragrafo{% if av.tipo == 'like' %} curtido{% elif av.tipo == 'deslike' %} descurtido{% endif %}" data-versao="{{ versao.id }}" data-origem="{{ versao.origem }}" data-paragrafo="{{ versao.paragrafo_id }}">
   <header>
     <span class="distintivo marca">{{ versao.paragrafo.rotulo }}</span>
     <span class="apagado">versão {{ versao.numero }} · {% if versao.origem == 'edicao_usuaria' and versao.autor_id %}{% if versao.autor_id == user.id %}Editado por você{% else %}Editado por {{ versao.autor.get_full_name|default:versao.autor.username }}{% endif %}{% else %}{{ versao.get_origem_display }}{% endif %} · {{ versao.palavras }} palavras</span>

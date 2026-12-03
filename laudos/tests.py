@@ -4,6 +4,7 @@ from unittest import mock
 
 from django.contrib.auth import get_user_model
 from django.core.management import call_command
+from django.core.management.base import CommandError
 from django.test import TestCase, override_settings
 from django.utils import timezone
 
@@ -336,7 +337,45 @@ class TentativasTestes(TestCase):
 class OpenAITestes(TestCase):
     def _resposta(self, conteudo):
         mensagem = mock.MagicMock(content=conteudo, refusal=None)
-        return mock.MagicMock(choices=[mock.MagicMock(message=mensagem)])
+        uso = mock.MagicMock(prompt_tokens=1200, completion_tokens=80)
+        return mock.MagicMock(choices=[mock.MagicMock(message=mensagem)], usage=uso)
+
+    def test_D009_CA1_cada_chamada_fica_registrada_sem_texto_do_paciente(self):
+        from .models import ChamadaIA
+
+        dona = usuaria()
+        laudo = Laudo.objects.create(dono=dona, paciente="Ana", anamnese="notas secretas da paciente")
+        cliente = mock.MagicMock()
+        cliente.chat.completions.parse.return_value = self._resposta('{"itens": []}')
+        with mock.patch("openai.OpenAI", return_value=cliente), mock.patch.dict("os.environ", {"RENDER_GIT_COMMIT": "abc1234def5678"}):
+            gemini.verificar("sistema", "notas secretas da paciente", "4.2", laudo.id)
+        c = ChamadaIA.objects.get()
+        self.assertEqual(
+            (c.etapa, c.secao, c.laudo, c.modelo, c.raciocinio, c.tokens_entrada, c.tokens_saida, c.versao, c.erro),
+            ("conferir", "4.2", laudo, "gpt-confere", "low", 1200, 80, "abc1234def56", ""),
+        )
+        self.assertNotIn("secretas", str(vars(c)))
+        # A falha também fica registrada, com o erro, e a mensagem amigável continua indo para a tela.
+        cliente.chat.completions.parse.side_effect = RuntimeError("401 invalid_api_key")
+        with mock.patch("openai.OpenAI", return_value=cliente), self.assertRaises(gemini.ErroGemini):
+            gemini.gerar("sistema", "conteúdo", "4.2", laudo_id=laudo.id)
+        falha = ChamadaIA.objects.first()
+        self.assertEqual((falha.etapa, falha.tokens_entrada), ("gerar", 0))
+        self.assertTrue(falha.erro.startswith("RuntimeError: A IA não conseguiu responder."))
+        self.assertNotIn("invalid_api_key", falha.erro)  # sem o texto cru do SDK, que pode repetir o enviado
+        # O uso aparece por mês e etapa na tela de Avaliações do gestor.
+        self.client.force_login(dona)
+        tela = self.client.get("/estatisticas/")
+        self.assertEqual({(x["etapa"], x["n"], x["erros"], x["entrada"]) for x in tela.context["uso_da_ia"]},
+                         {("Conferir", 1, 0, 1200), ("Escrever ou reescrever", 1, 1, 0)})
+        self.assertContains(tela, "Uso da IA")
+
+    def test_D009_CA1_registro_que_falha_nao_derruba_a_geracao(self):
+        cliente = mock.MagicMock()
+        cliente.chat.completions.parse.return_value = self._resposta('{"itens": []}')
+        with mock.patch("openai.OpenAI", return_value=cliente), \
+             mock.patch("laudos.models.ChamadaIA.objects.create", side_effect=RuntimeError("banco fora")):
+            self.assertEqual(gemini.verificar("sistema", "conteúdo").itens, [])
 
     def test_openai_devolve_resposta_no_formato(self):
         cliente = mock.MagicMock()
@@ -619,7 +658,7 @@ class SecoesTestes(TestCase):
         pedido = self.laudo.mensagens.get(secao="4.4", papel=Mensagem.USUARIA).texto
         self.assertEqual(pedido, "Escreva a observação clínica com o que eu contei nesta conversa. Se a seção ainda não tem texto e eu não contei nada, use o texto padrão.")
         self.assertIn(pedido, conteudo)
-        instrucao, material = self.verificar.call_args.args
+        instrucao, material = self.verificar.call_args.args[:2]
         self.assertIn("não precisa de apoio quando a psicóloga pediu o padrão", instrucao)
         self.assertIn(pedido, material)
         tela = self.client.get(f"/laudos/{self.laudo.id}/secao/4.4/")
@@ -1760,3 +1799,86 @@ class FontesENumerosTestes(TestCase):
         self.assertEqual(self._achados(codigo, secao=secoes.RECOMENDACOES), [])
         self.assertEqual(self._achados("Ela escreveu 45 no próprio texto.", modo="revisao"), [])
         self.assertTrue(self._achados("Ela escreveu 45 no próprio texto."))
+
+
+class ReguaTestes(TestCase):
+    def test_D009_CA3_regua_roda_os_casos_e_nao_deixa_nada_no_banco(self):
+        import tempfile
+
+        from .models import ChamadaIA
+
+        def gerar(sistema, conteudo, chave="4.2", escolha=None, laudo_id=None):
+            ChamadaIA.objects.create(etapa="gerar", laudo_id=laudo_id, secao=chave, modelo="m", tokens_entrada=1000, tokens_saida=50, segundos=2)
+            return resposta(par("novo", secoes.secao(chave).chaves_tipos[0], texto="Texto curto sem número algum " * 5))
+
+        with tempfile.NamedTemporaryFile(suffix=".md", delete=False) as arquivo:
+            saida = arquivo.name
+        with mock.patch.object(gemini, "gerar", side_effect=gerar), \
+             mock.patch.object(gemini, "verificar", return_value=verificacao(("N1", [], ["frase inventada"]))):
+            call_command("regua", caso=["adulto_tdah", "crianca_tea"], secao=["2", "4.4"], saida=saida, stdout=io.StringIO())
+        with open(saida, encoding="utf-8") as arquivo:
+            relatorio = arquivo.read()
+        self.assertIn("| 2 | 2 | 2 | 50 | 0 | 2 | 0 | 0 | 4 | 4000 | 200 | 8 |", relatorio)  # 2 casos, um bloco cada, reescrito uma vez
+        self.assertIn("| crianca_tea | 4.4 |", relatorio)
+        self.assertIn("### adulto_tdah · 2", relatorio)
+        self.assertEqual((Laudo.objects.count(), ChamadaIA.objects.count()), (0, 0))
+        with self.assertRaises(CommandError):
+            call_command("regua", caso=["nao_existe"], stdout=io.StringIO())
+
+
+class ChecagemFinalTestes(TestCase):
+    def setUp(self):
+        self.dona = usuaria()
+        self.client.force_login(self.dona)
+        self.laudo = Laudo.objects.create(dono=self.dona, paciente="Ana", anamnese="Medicação: sertralina 50 mg.")
+
+    def _bloco(self, secao, tema, texto, **avisos):
+        p = Paragrafo.objects.create(laudo=self.laudo, secao=secao, tema=tema)
+        return Versao.objects.create(paragrafo=p, numero=1, texto=texto, origem=Versao.GERACAO, **avisos)
+
+    def test_D010_CA1_copiar_mostra_antes_os_blocos_com_aviso(self):
+        limpo = self._bloco("4.2", "sono", "Dorme bem.")
+        self.assertNotContains(self.client.get(f"/laudos/{self.laudo.id}/"), "dialogo-pendencias")  # sem aviso, copia direto
+        com_aviso = self._bloco("4.2", "medicacao", "- Uso de Medicação: sertralina 100 mg.", sem_apoio=["o número 100"])
+        self._bloco("5.1", "abertura", "Texto.", estilo=["Tire as aspas."])
+        geral = self.client.get(f"/laudos/{self.laudo.id}/")
+        self.assertContains(geral, "dialogo-pendencias")
+        self.assertContains(geral, "2 blocos ainda com aviso")
+        self.assertContains(geral, f"/laudos/{self.laudo.id}/secao/4.2/#p{com_aviso.paragrafo_id}")
+        self.assertContains(geral, "Copiar mesmo assim")
+        # Na seção, só os blocos dela; e o bloco ganha a âncora do link.
+        secao = self.client.get(f"/laudos/{self.laudo.id}/secao/4.2/")
+        self.assertContains(secao, "1 bloco ainda com aviso")
+        self.assertContains(secao, f'id="p{com_aviso.paragrafo_id}"')
+        self.assertNotContains(self.client.get(f"/laudos/{self.laudo.id}/secao/2/"), "dialogo-pendencias")
+        # A versão nova sem aviso tira o bloco da lista.
+        Versao.objects.create(paragrafo=com_aviso.paragrafo, numero=2, texto="- Uso de Medicação: sertralina 50 mg.", origem=Versao.EDICAO)
+        self.assertEqual([p.tema for _, p, _ in self.laudo.pendencias()], ["abertura"])
+        self.assertTrue(limpo)
+
+    def test_D010_CA2_checagem_aponta_contradicoes_entre_secoes(self):
+        self._bloco("4.2", "medicacao", "- Uso de Medicação: sertralina 50 mg.")
+        self._bloco("5.2", "diagnostico", "Transtorno de ansiedade.")
+        achado = gemini.RespostaContradicoes(contradicoes=[
+            gemini.Contradicao(secoes=["4.2", "5.2"], descricao="A 4.2 diz 50 mg e a 5.2 cita 100 mg."),
+        ])
+        with mock.patch.object(gemini, "contradicoes", return_value=achado) as checar:
+            r = self.client.post(f"/laudos/{self.laudo.id}/checar/")
+        self.assertEqual(r.json()["contradicoes"], [{
+            "secoes": [secoes.ANAMNESE.titulo, secoes.HIPOTESES.titulo], "descricao": "A 4.2 diz 50 mg e a 5.2 cita 100 mg.",
+        }])
+        sistema, conteudo = checar.call_args.args[:2]
+        self.assertIn("aponte só contradições", sistema)
+        self.assertIn(f"# {secoes.HIPOTESES.titulo}\nTranstorno de ansiedade.", conteudo)
+        self.assertNotIn(secoes.RECOMENDACOES.titulo, conteudo)  # seção vazia não vai
+        self.assertContains(self.client.get(f"/laudos/{self.laudo.id}/"), "Checar o laudo")
+        with mock.patch.object(gemini, "contradicoes", side_effect=gemini.ErroGemini("IA fora do ar")):
+            r = self.client.post(f"/laudos/{self.laudo.id}/checar/")
+        self.assertEqual((r.status_code, r.json()["erro"]), (503, "IA fora do ar"))
+
+    def test_D010_CA2_laudo_vazio_ou_de_outra_pessoa(self):
+        with mock.patch.object(gemini, "contradicoes") as checar:
+            self.assertEqual(self.client.post(f"/laudos/{self.laudo.id}/checar/").status_code, 400)
+            self.client.force_login(usuaria("bia"))
+            self.assertEqual(self.client.post(f"/laudos/{self.laudo.id}/checar/").status_code, 404)
+        checar.assert_not_called()

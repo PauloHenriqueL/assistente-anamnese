@@ -2,14 +2,15 @@ import json
 
 from django.conf import settings
 from django.contrib import messages
-from django.db.models import Count
+from django.db.models import Avg, Count, Q, Sum
+from django.db.models.functions import TruncMonth
 from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
 from . import conferencia, exemplos, gemini, papeis, secoes, servico
 from .extracao import ArquivoInvalido, texto_do_arquivo
-from .models import Avaliacao, Exemplo, Laudo, Paragrafo, RegraAprendida, Versao
+from .models import Avaliacao, ChamadaIA, Exemplo, Laudo, Paragrafo, RegraAprendida, Versao
 
 
 # Laudo que a pessoa não alcança responde 404, para não revelar nem que ele existe.
@@ -88,8 +89,24 @@ def laudo(request, laudo_id):
     return render(
         request,
         "laudos/laudo.html",
-        {"laudo": laudo, "situacao": servico.situacao_das_secoes(laudo), "secoes": secoes.SECOES, **_permissoes(request, laudo)},
+        {
+            "laudo": laudo, "situacao": servico.situacao_das_secoes(laudo), "secoes": secoes.SECOES,
+            "pendencias": laudo.pendencias(), **_permissoes(request, laudo),
+        },
     )
+
+
+@require_POST
+def checar_laudo(request, laudo_id):
+    """A IA lê o laudo inteiro e aponta contradições entre as seções."""
+    laudo = _laudo_ao_alcance(request, laudo_id)
+    if not any(laudo.texto_secao(s.chave) for s in secoes.SECOES):
+        return JsonResponse({"ok": False, "erro": "O laudo ainda não tem seções escritas."}, status=400)
+    try:
+        achados = servico.contradicoes(laudo)
+    except gemini.ErroGemini as erro:
+        return JsonResponse({"ok": False, "erro": str(erro)}, status=503)
+    return JsonResponse({"ok": True, "contradicoes": [{"secoes": t, "descricao": d} for t, d in achados]})
 
 
 def secao(request, laudo_id, chave):
@@ -119,6 +136,7 @@ def secao(request, laudo_id, chave):
             "modelos": settings.IA_MODELOS,
             "tipos_para_inserir": tipos_para_inserir,
             "temas_do_meio": [(p.id, p.rotulo) for p, _ in paragrafos if p.tema not in fixos] if s.ordem_livre else [],
+            "pendencias": laudo.pendencias(s.chave),
             **_permissoes(request, laudo),
         },
     )
@@ -289,8 +307,25 @@ def estatisticas(request):
             "edicoes_por_mes": exemplos.edicoes_por_mes(request.user),
             "regras_propostas": RegraAprendida.objects.filter(estado=RegraAprendida.PROPOSTA),
             "regras_ativas": RegraAprendida.objects.filter(estado=RegraAprendida.ATIVA),
+            "uso_da_ia": _uso_da_ia(),
         },
     )
+
+
+def _uso_da_ia():
+    """Por mês e etapa, dos últimos 6 meses: chamadas, erros, tokens e tempo médio."""
+    rotulos = dict(ChamadaIA.ETAPAS)
+    linhas = (
+        ChamadaIA.objects.annotate(mes=TruncMonth("criado_em"))
+        .values("mes", "etapa")
+        .annotate(
+            n=Count("id"), erros=Count("id", filter=~Q(erro="")), entrada=Sum("tokens_entrada"),
+            saida=Sum("tokens_saida"), segundos=Avg("segundos"),
+        )
+        .order_by("-mes", "etapa")
+    )
+    meses = sorted({x["mes"] for x in linhas}, reverse=True)[:6]
+    return [dict(x, etapa=rotulos.get(x["etapa"], x["etapa"])) for x in linhas if x["mes"] in meses]
 
 
 @require_POST

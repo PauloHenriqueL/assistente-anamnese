@@ -106,11 +106,11 @@ def analisar(avaliacao):
     reescrita = _reescrita(avaliacao)
     regra = None
     if _ensina(avaliacao, reescrita):
-        proposta = gemini.propor_regra(INSTRUCAO, _conteudo(avaliacao, reescrita))
+        paragrafo = avaliacao.versao.paragrafo
+        proposta = gemini.propor_regra(INSTRUCAO, _conteudo(avaliacao, reescrita), paragrafo.secao, paragrafo.laudo_id)
         # Sem aspas, como o resto do prompt: a regra vai para a IA que escreve o laudo, onde aspas são proibidas.
         texto = conferencia.tirar_aspas(proposta.regra)
         if texto:
-            paragrafo = avaliacao.versao.paragrafo
             regra = RegraAprendida.objects.create(
                 secao=paragrafo.secao, tema=paragrafo.tema, alcance=proposta.alcance,
                 texto=texto, justificativa=proposta.justificativa.strip(), origem=avaliacao,

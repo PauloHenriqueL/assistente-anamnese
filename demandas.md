@@ -10,25 +10,36 @@ Fora do objetivo, por decisão dele: a proteção de dados (D-001) e os demais i
 
 ## Em andamento
 
-### D-007 Conferir fontes e números no código
-- Branch: d007-fontes-e-numeros · PR: —
-- Pedido: hoje só a IA confere a IA. O código passa a conferir, sem gastar IA, que cada trecho de origem citado existe no material do caso e que cada número do texto (idade, dose, escore, data) também.
+### D-008 Conferência com modelo mais forte que o da escrita
+- Branch: d008-d010-harness · PR: —
+- Pedido: a conferência hoje usa o mesmo modelo barato que escreve (gpt-6-luna). Ela lê muito e escreve pouco, então um modelo mais forte só nela pesa pouco no custo.
 - Critérios de aceite:
-  - CA1: dado um bloco com um número que não está no material, quando a seção é gerada, então o bloco vai para a reescrita com o número apontado e, se sobrar, fica com o aviso de sem apoio; número por extenso que corresponde a um algarismo do material (e o contrário) não é acusado.
-  - CA2: dado um bloco que cita um trecho de origem que não existe no material, quando a seção é gerada, então acontece o mesmo; trecho copiado com diferença só de acento, caixa ou pontuação passa.
-  - CA3: dado um bloco da 5.2 ou da 6 (códigos e textos padrão) ou uma revisão de texto dela, quando a seção é gerada, então o código não confere números nem trechos.
-- Feito: `conferencia.sem_apoio_no_material` ligada em `servico._verificar`; quatro testes dos critérios; checagem verde; cinco seções fictícias geradas com a IA de verdade sem nenhuma acusação indevida. Sem mudança de tela (o aviso usa o "Sem apoio no material do caso" que já existia).
-- **Próximo passo:** revisões, PR e merge.
+  - CA1: dado o Render, quando uma seção é gerada, então a conferência roda num modelo mais forte que o da escrita (`OPENAI_MODEL_VERIFICACAO`), e a escrita continua no modelo barato.
+  - CA2: dado o modelo novo, quando roda nos casos fictícios, então não dá erro de formato e aponta ao menos os problemas que o modelo antigo apontava.
+- Feito: comparação em blocos fictícios com 5 erros óbvios e 7 sutis plantados (informante trocado, fato invertido, número trocado, parente inventado): gpt-6-luna, gpt-6.1-terra e gpt-6.2-sol acertaram todos, duas rodadas cada, em 3 a 5 s.
+- **Próximo passo:** decisão do Paulo. Sem ganho medido, a troca encareceria a conferência sem motivo; a D-009 traz a régua para repetir a comparação em casos mais longos.
+- Bloqueio: decisão do Paulo sobre trocar ou não o modelo.
+
+### D-009 Registro das chamadas e régua de qualidade
+- Branch: d008-d010-harness · PR: —
+- Critérios de aceite:
+  - CA1: dada qualquer chamada à IA (gerar, conferir, propor regra), quando ela termina ou falha, então fica gravado: etapa, seção, laudo, modelo, raciocínio, tokens de entrada e de saída, tempo, versão do sistema no ar (commit) e erro, sem guardar o texto do paciente.
+  - CA2: dado um gestor, quando abre Avaliações, então vê por mês quantas chamadas houve, tokens e tempo médio por etapa.
+  - CA3: dado o comando `regua`, quando roda, então gera as seções de 10 a 15 casos fictícios versionados no repositório com a IA de verdade e grava um relatório (avisos de sem apoio, faltou, escrita, tamanho, tokens e tempo por caso) para comparar antes e depois de mexer em prompt ou modelo.
+- Feito: `ChamadaIA` (migração 0012) gravada em toda chamada; resumo mensal em Avaliações; comando `regua` com dez casos fictícios em `laudos/seeds/regua.json`; testes dos três critérios.
+- **Próximo passo:** ler o relatório da primeira rodada da régua, revisões e PR junto com a D-010.
+- Bloqueio: —
+
+### D-010 Checagem final antes de copiar o laudo
+- Branch: d008-d010-harness · PR: —
+- Critérios de aceite:
+  - CA1: dado um laudo com blocos que têm aviso (faltou, sem apoio, escrita), quando ela clica em Copiar laudo ou Copiar seção, então aparece a lista desses blocos, com link para cada um, e ela escolhe copiar mesmo assim ou voltar; sem pendências, copia direto como hoje.
+  - CA2: dado um laudo com seções escritas, quando ela pede a checagem, então uma chamada de IA aponta contradições entre seções (por exemplo, diagnóstico da 5.2 sem apoio na 4.2 e na 5.1, ou nome de teste diferente), mostradas na visão geral do laudo.
+- Feito: lista de blocos com aviso antes de Copiar laudo e Copiar seção; "Checar o laudo" na visão geral; testes dos dois critérios. Com a IA de verdade, num laudo fictício com contradições plantadas, achou a de medicação nas três rodadas e não achou o nome de teste trocado entre a 5.1 e a 5.2.
+- **Próximo passo:** conferir as telas no navegador, revisões e PR.
 - Bloqueio: —
 
 ## Fila (em ordem)
-- D-008 Conferência com modelo mais forte que o da escrita: escolher o modelo, trocar `OPENAI_MODEL_VERIFICACAO` no Render e conferir os logs (operação; código só se a troca exigir).
-- D-009 Régua de qualidade e registro das chamadas: de 10 a 15 casos fictícios rodados sob demanda antes de mexer em prompt, e cada chamada à IA gravando modelo, tokens, tempo e versão do prompt.
-- D-010 Checagem final antes de copiar o laudo: avisar os blocos com pendência e as contradições entre seções, para um texto com problema apontado não sair sem ela ver.
-- D-001 LGPD: formalizar retenção, backup e registro de quem acessa o quê (dados de saúde) (antigo: Próximas etapas)
-- D-002 Contratos de módulos e checagem de ciclos (import-linter) quando os módulos forem definidos
-- D-003 Busca por semelhança com pgvector — só quando houver centenas de pares aprovados (antigo: Próximas etapas)
-- D-005 E2E Playwright no projeto: escolher o framework (o kit prevê Playwright Test em TS) e criar uma IA simulada para rodar sem rede; depois, um E2E por critério de aceite da D-004
 
 ## Bloqueado (precisa do Paulo)
 —
@@ -38,6 +49,7 @@ Fora do objetivo, por decisão dele: a proteção de dados (D-001) e os demais i
 - B-003 /favicon.ico responde 404 — qualquer tela — abrir o console do navegador
 
 ## Feito
+- D-007 Código confere números e fontes citadas — PR #6 — 2026-12-03
 - D-006 Regras aprendidas das edições e dos comentários — PR #5 — 2026-12-03 (proposta de regra testada com a IA de verdade; a 4.3 e a 4.4 da D-004 também)
 - D-004 Seções 4.3 e 4.4 do laudo — PR #4 — 2026-11-27 (sem deploy: falta o Manual Deploy no Render; IA de verdade não testada, chave local recusada)
 - B-001 Teste usa httpx2, CI com tblib e lint "não piorar" — PR #3 — 2026-11-27

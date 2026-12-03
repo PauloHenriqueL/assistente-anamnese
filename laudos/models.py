@@ -67,6 +67,15 @@ class Laudo(models.Model):
     def texto_secao(self, secao):
         return "\n\n".join(p.versao_atual().texto for p in self.paragrafos_atuais(secao) if p.versao_atual())
 
+    def pendencias(self, secao=None):
+        """(seção, parágrafo, versão) dos blocos cuja versão atual ainda tem aviso: faltou, sem apoio ou escrita."""
+        chaves = [secao] if secao else [s.chave for s in secoes.SECOES]
+        return [
+            (secoes.secao(chave), p, v)
+            for chave in chaves for p in self.paragrafos_atuais(chave)
+            if (v := p.versao_atual()) and (v.faltou or v.sem_apoio or v.estilo)
+        ]
+
     def texto_completo(self):
         partes = []
         for s in secoes.SECOES:
@@ -191,6 +200,29 @@ class Avaliacao(models.Model):
         null=True, blank=True, help_text="Quando a IA olhou esta avaliação em busca de uma regra de escrita."
     )
     criado_em = models.DateTimeField(auto_now_add=True)
+
+
+class ChamadaIA(models.Model):
+    """Uma chamada à IA, para investigar um texto ruim e acompanhar custo e tempo. Não guarda texto do paciente."""
+
+    GERAR, CONFERIR, REGRA, LAUDO = "gerar", "conferir", "regra", "laudo"
+    ETAPAS = ((GERAR, "Escrever ou reescrever"), (CONFERIR, "Conferir"), (REGRA, "Propor regra"), (LAUDO, "Checar o laudo"))
+    etapa = models.CharField(max_length=10, choices=ETAPAS)
+    laudo = models.ForeignKey(Laudo, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    secao = models.CharField(max_length=5, blank=True)
+    modelo = models.CharField(max_length=60)
+    raciocinio = models.CharField(max_length=10, blank=True)
+    tokens_entrada = models.PositiveIntegerField(default=0)
+    tokens_saida = models.PositiveIntegerField(default=0)
+    segundos = models.FloatField(default=0)
+    versao = models.CharField(max_length=12, blank=True, help_text="Commit do código no ar: identifica a versão dos prompts.")
+    erro = models.TextField(blank=True)
+    criado_em = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ("-id",)
+        verbose_name = "chamada à IA"
+        verbose_name_plural = "chamadas à IA"
 
 
 class RegraAprendida(models.Model):
