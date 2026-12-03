@@ -100,6 +100,7 @@ def pares(autores, secao="4.2", temas_presentes=None, faixa="", laudo=None, conf
     consulta = (
         Exemplo.objects.filter(fonte__in=Exemplo.FONTES_DE_PARES, ativo=True, dono__in=_ids(autores), secao=secao)
         .exclude(trecho_origem="")
+        .select_related("versao")
         .order_by("-criado_em")
     )
     if laudo is not None:
@@ -107,9 +108,12 @@ def pares(autores, secao="4.2", temas_presentes=None, faixa="", laudo=None, conf
     if temas_presentes:
         consulta = consulta.filter(tema__in=temas_presentes)
     candidatos = list(consulta)
-    if faixa:
-        # Os da mesma faixa etária primeiro; dentro de cada grupo, os mais recentes.
-        candidatos.sort(key=lambda ex: (ex.perfil or {}).get("faixa") != faixa)
+    # Texto que ela reescreveu primeiro: mostra exatamente o que ela quer, mais que um Gostei num texto da IA.
+    # Depois, os da mesma faixa etária; dentro de cada grupo, os mais recentes.
+    candidatos.sort(key=lambda ex: (
+        not (ex.versao and ex.versao.origem == Versao.EDICAO),
+        bool(faixa) and (ex.perfil or {}).get("faixa") != faixa,
+    ))
     if config.rodizio:
         fila = defaultdict(list)
         for ex in candidatos:

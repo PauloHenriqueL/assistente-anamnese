@@ -24,6 +24,7 @@ Fora do objetivo, por decisão dele: a proteção de dados (D-001) e os demais i
 —
 
 ## Feito
+- D-011 Aprender mais: texto reescrito por ela vem antes dos likes nos exemplos; ao copiar a seção, um clique aprova os blocos sem avaliação — 2026-12-03
 - B-002 Rolagem horizontal no celular e B-003 favicon 404 — 2026-12-03 (também: régua com mensagens para a seção 6)
 - D-008 Conferência com modelo mais forte — sem PR — 2026-12-03 (Paulo decidiu manter gpt-6-luna: os modelos mais caros empataram nos erros plantados)
 - D-010 Checagem final antes de copiar o laudo — PR #7 — 2026-12-03

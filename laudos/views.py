@@ -97,6 +97,18 @@ def laudo(request, laudo_id):
 
 
 @require_POST
+def aprovar_secao(request, laudo_id, chave):
+    """Gestor aprova de uma vez, ao copiar, os blocos da seção que ainda não avaliou e que não têm aviso."""
+    laudo = _laudo_ao_alcance(request, laudo_id)
+    if not papeis.eh_gestor(request.user):
+        return JsonResponse({"ok": False, "erro": "Só gestores avaliam os textos."}, status=403)
+    versoes = laudo.sem_avaliacao(_secao(chave).chave)
+    for versao in versoes:
+        servico.avaliar_versao(versao, Avaliacao.LIKE, autor=request.user)
+    return JsonResponse({"ok": True, "aprovados": len(versoes)})
+
+
+@require_POST
 def checar_laudo(request, laudo_id):
     """A IA lê o laudo inteiro e aponta contradições entre as seções."""
     laudo = _laudo_ao_alcance(request, laudo_id)
@@ -137,6 +149,7 @@ def secao(request, laudo_id, chave):
             "tipos_para_inserir": tipos_para_inserir,
             "temas_do_meio": [(p.id, p.rotulo) for p, _ in paragrafos if p.tema not in fixos] if s.ordem_livre else [],
             "pendencias": laudo.pendencias(s.chave),
+            "sem_avaliacao": len(laudo.sem_avaliacao(s.chave)) if papeis.eh_gestor(request.user) else 0,
             **_permissoes(request, laudo),
         },
     )

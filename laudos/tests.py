@@ -1889,3 +1889,50 @@ class AjustesTestes(TestCase):
         r = self.client.get("/favicon.ico")
         self.assertEqual(r.status_code, 301)
         self.assertTrue(r["Location"].endswith("laudos/icone.svg"))
+
+
+class AprenderMaisTestes(TestCase):
+    def setUp(self):
+        self.gestora = usuaria("amanda")
+        self.client.force_login(self.gestora)
+        self.laudo = Laudo.objects.create(dono=self.gestora, paciente="Ana", anamnese="notas")
+
+    def _bloco(self, tema, origem=Versao.GERACAO, laudo=None, **avisos):
+        p = Paragrafo.objects.create(laudo=laudo or self.laudo, tema=tema)
+        return Versao.objects.create(paragrafo=p, numero=1, texto=f"texto {tema}", trechos_origem=["nota"], origem=origem, **avisos)
+
+    def test_D011_texto_reescrito_por_ela_vem_antes_dos_likes(self):
+        outro = Laudo.objects.create(dono=self.gestora, paciente="Bia", anamnese="notas")
+        curtido = self._bloco("sono", laudo=outro)
+        servico.avaliar_versao(curtido, Avaliacao.LIKE, autor=self.gestora)  # mais recente
+        editado = Paragrafo.objects.create(laudo=outro, tema="sono")
+        v_ia = Versao.objects.create(paragrafo=editado, numero=1, texto=palavras("ia"), trechos_origem=["nota"], origem=Versao.GERACAO)
+        servico.editar_versao(v_ia, palavras("dela"), autor=self.gestora)
+        Exemplo.objects.filter(versao=curtido).update(criado_em=timezone.now() + timedelta(minutes=5))
+        config = exemplos.Configuracao(por_tema=1, maximo=5, rodizio=False, correcoes=0)
+        self.assertEqual([p["texto"] for p in exemplos.pares([self.gestora], config=config)], [palavras("dela")])
+
+    def test_D011_copiar_secao_oferece_aprovar_os_blocos_sem_avaliacao(self):
+        limpo = self._bloco("sono")
+        ja_avaliado = self._bloco("social")
+        servico.avaliar_versao(ja_avaliado, Avaliacao.DESLIKE, autor=self.gestora)
+        self._bloco("humor", sem_apoio=["frase"])  # com aviso: não entra
+        tela = self.client.get(f"/laudos/{self.laudo.id}/secao/4.2/")
+        self.assertContains(tela, 'data-sem-avaliacao="1"')
+        r = self.client.post(f"/laudos/{self.laudo.id}/secao/4.2/aprovar/")
+        self.assertEqual(r.json(), {"ok": True, "aprovados": 1})
+        self.assertEqual(limpo.avaliacao().tipo, "like")
+        self.assertEqual(Exemplo.objects.get(versao=limpo).dono, self.gestora)
+        self.assertEqual(ja_avaliado.avaliacao().tipo, "deslike")
+        self.assertNotContains(self.client.get(f"/laudos/{self.laudo.id}/secao/4.2/"), "data-aprovar")
+
+    def test_D011_analista_nao_aprova_nem_ve_a_oferta(self):
+        bloco = self._bloco("sono")
+        analista = usuaria("bia", gestor=False, gestor_dela=self.gestora)
+        laudo_dela = Laudo.objects.create(dono=analista, paciente="X", anamnese="notas")
+        self._bloco("sono", laudo=laudo_dela)
+        self.client.force_login(analista)
+        self.assertNotContains(self.client.get(f"/laudos/{laudo_dela.id}/secao/4.2/"), "data-aprovar")
+        self.assertEqual(self.client.post(f"/laudos/{laudo_dela.id}/secao/4.2/aprovar/").status_code, 403)
+        self.assertEqual(self.client.post(f"/laudos/{self.laudo.id}/secao/4.2/aprovar/").status_code, 404)
+        self.assertIsNone(bloco.avaliacao())

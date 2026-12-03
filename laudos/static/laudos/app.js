@@ -306,6 +306,23 @@
       const rotulo = copiar.querySelector("span") || copiar;
       rotulo.textContent = "Copiado";
       setTimeout(() => (rotulo.textContent = copiar.dataset.rotulo || "Copiar"), 2000);
+      // Copiou sem mexer: um clique aprova os blocos que ainda não avaliou, e eles viram exemplo para a IA.
+      if (copiar.dataset.aprovar) {
+        const n = Number(copiar.dataset.semAvaliacao);
+        recado(`Seção copiada. ${n === 1 ? "O bloco sem avaliação ficou bom" : `Os ${n} blocos sem avaliação ficaram bons`}?`, "sucesso", {
+          rotulo: "Sim, marcar Gostei",
+          aoClicar: async () => {
+            try {
+              const corpo = await enviar(copiar.dataset.aprovar);
+              delete copiar.dataset.aprovar;
+              recado(`${corpo.aprovados} bloco${corpo.aprovados === 1 ? "" : "s"} marcado${corpo.aprovados === 1 ? "" : "s"} como bom exemplo.`, "sucesso");
+              setTimeout(() => window.location.reload(), 1500);
+            } catch (erro) {
+              recado(erro.message);
+            }
+          },
+        });
+      }
     });
   }
 
