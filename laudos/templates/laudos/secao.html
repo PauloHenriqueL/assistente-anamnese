@@ -6,6 +6,18 @@
 <div class="ficha">
   {% include "laudos/_menu_secoes.html" %}
 
+  {# Com a janela estreita (ao lado do Word), o menu de seções da esquerda vira este botão. #}
+  <div class="barra-secao">
+    <details class="seletor">
+      <summary class="botao">{{ secao.chave }} {{ secao.rotulo }} <span aria-hidden="true">▾</span></summary>
+      <nav class="menu-mais" aria-label="Seções do laudo">
+        <a href="{% url 'laudo' laudo.id %}">Visão geral de {{ laudo.paciente }}</a>
+        {% for s in secoes %}<a href="{% url 'secao' laudo.id s.chave %}"{% if s.chave == secao.chave %} aria-current="page"{% endif %}>{{ s.chave }} {{ s.rotulo }}</a>{% endfor %}
+      </nav>
+    </details>
+    <span class="apagado nome-paciente">{{ laudo.paciente }}</span>
+  </div>
+
   <div class="ficha-conteudo">
     {% if not dona_do_laudo %}
       <p class="nota" id="nota-equipe">{% include 'laudos/componentes/icone.html' with nome='info' tamanho=15 %}<span>Este laudo é de {{ laudo.dono.get_full_name|default:laudo.dono.username }}. Você pode avaliar e editar os blocos; a conversa com a IA é só de quem escreve o laudo.</span></p>
@@ -35,7 +47,13 @@
               {% else %}
                 {% if m.texto %}<p class="fala">{{ m.texto|linebreaksbr }}</p>{% endif %}
                 {% if m.papel == 'ia' and m.modelo %}<p class="apagado modelo-usado">Escrito com {{ m.modelo }}</p>{% endif %}
-                {% for versao in m.versoes.all %}{% include "laudos/_paragrafo.html" with editavel=False %}{% endfor %}
+                {% for versao in m.versoes.all %}
+                  <a class="resumo-bloco" href="#p{{ versao.paragrafo_id }}">
+                    <span class="distintivo marca">{{ versao.paragrafo.rotulo }}</span>
+                    <span class="resumo-texto">{{ versao.texto|truncatewords:16 }}</span>
+                    <span class="ver">ver no texto</span>
+                  </a>
+                {% endfor %}
               {% endif %}
             </div>
           {% empty %}
@@ -74,7 +92,7 @@
       <section class="cartao secao42">
         <div class="cartao-cabecalho">
           <span class="icone">{% include 'laudos/componentes/icone.html' with nome='laudos' %}</span>
-          <h2>{{ secao.titulo|capfirst }}</h2>
+          <h2>{{ secao.chave }} {{ secao.rotulo }}</h2>
           {% if paragrafos %}
             <div class="direita">
               {% if dona_do_laudo %}

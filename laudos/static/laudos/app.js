@@ -99,6 +99,20 @@
     function aguardar() {
       botao.disabled = true;
       campo.disabled = true;
+      // No lugar da resposta, um bloco em construção com o tempo que já passou.
+      if (!document.getElementById("esqueleto")) {
+        const esqueleto = document.createElement("div");
+        esqueleto.id = "esqueleto";
+        esqueleto.className = "mensagem ia esqueleto";
+        esqueleto.innerHTML = '<p class="apagado">A IA está escrevendo · <span class="tempo">0:00</span></p><span class="linha"></span><span class="linha"></span><span class="linha curta"></span>';
+        lista.append(esqueleto);
+        lista.scrollTop = lista.scrollHeight;
+        const inicio = Date.now();
+        setInterval(() => {
+          const s = Math.floor((Date.now() - inicio) / 1000);
+          esqueleto.querySelector(".tempo").textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+        }, 1000);
+      }
       const textoBase = "Estamos construindo o texto. Pode levar alguns minutos";
       let pontos = 0;
       estado.classList.remove("apagado");
@@ -225,6 +239,7 @@
   document.addEventListener("click", async (evento) => {
     const botao = evento.target.closest("button[data-acao]");
     if (!botao) return;
+    botao.closest("details.mais")?.removeAttribute("open");
     if (botao.dataset.acao === "inserir") {
       if (abrirInsercao) abrirInsercao(botao.dataset.depois);
       return;
