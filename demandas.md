@@ -17,8 +17,8 @@ Fora do objetivo, por decisão dele: a proteção de dados (D-001) e os demais i
   - CA1: dado um bloco com um número que não está no material, quando a seção é gerada, então o bloco vai para a reescrita com o número apontado e, se sobrar, fica com o aviso de sem apoio; número por extenso que corresponde a um algarismo do material (e o contrário) não é acusado.
   - CA2: dado um bloco que cita um trecho de origem que não existe no material, quando a seção é gerada, então acontece o mesmo; trecho copiado com diferença só de acento, caixa ou pontuação passa.
   - CA3: dado um bloco da 5.2 ou da 6 (códigos e textos padrão) ou uma revisão de texto dela, quando a seção é gerada, então o código não confere números nem trechos.
-- Feito: —
-- **Próximo passo:** escrever a conferência em `laudos/conferencia.py`, ligar em `servico._verificar` e testar.
+- Feito: `conferencia.sem_apoio_no_material` ligada em `servico._verificar`; quatro testes dos critérios; checagem verde; cinco seções fictícias geradas com a IA de verdade sem nenhuma acusação indevida. Sem mudança de tela (o aviso usa o "Sem apoio no material do caso" que já existia).
+- **Próximo passo:** revisões, PR e merge.
 - Bloqueio: —
 
 ## Fila (em ordem)
