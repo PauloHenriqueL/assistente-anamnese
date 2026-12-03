@@ -9,21 +9,7 @@ Harness confiável para o laudo (pedido do Paulo em 2026-12-03). Pronto quando a
 Fora do objetivo, por decisão dele: a proteção de dados (D-001) e os demais itens da fila.
 
 ## Em andamento
-
-### D-006 Regras aprendidas das edições e dos comentários
-- Branch: d006-regras-aprendidas · PR: —
-- Pedido: a cada edição ou "Não gostei" com comentário de gestor, a IA propõe uma regra curta de escrita; ela aparece em Avaliações para aprovar, corrigir ou descartar, e as aprovadas entram no prompt da seção e do tipo de bloco. Motivo: hoje o comentário dela é descartado e a edição quase não ensina (a queixa é que a IA não aprende com ela).
-- Critérios de aceite:
-  - CA1: dado um gestor que edita um texto da IA ou dá "Não gostei" com comentário, quando a análise roda, então nasce uma regra proposta, que aparece em Avaliações para revisar e no contador do menu; edição de analista, like, "Não gostei" sem comentário, mudança mínima e reenvio não propõem nada.
-  - CA2: dado uma regra proposta, quando o gestor aprova (podendo corrigir o texto e o alcance), então ela entra no prompt das gerações seguintes conforme o alcance (todo o laudo, a seção ou o tipo de bloco), para qualquer usuário; proposta ou descartada não entra.
-  - CA3: dado uma regra em uso, quando o gestor a corrige ou para de usar, então o prompt muda junto; a regra descartada é mostrada à IA para não ser proposta de novo.
-  - CA4: dado um analista, quando tenta ver ou mexer nas regras, então não tem acesso e não vê o contador.
-- Decisões: regra só vale depois de aprovada; os reforços automáticos continuam para "Não gostei" sem comentário; as regras são do conjunto dos gestores, como o resto do padrão; avaliações antigas viram regra pelo comando `aprender_regras`.
-- Feito: modelo `RegraAprendida` e migração 0011; análise e gatilho em `laudos/aprendizado.py`; comando `aprender_regras`; lista de revisão em Avaliações, contador no menu e avisos nos diálogos; nove testes dos critérios; checagem rápida verde (142 testes); CLAUDE.md, README e REVIEW atualizados.
-- Não feito: conferir as telas no navegador, agente-usuário, /simplify, /code-review, revisor, PR e teste com a IA de verdade (a chave local da OpenAI é recusada com 401). Nada foi enviado ao GitHub: a branch só existe nesta worktree.
-- Com o deploy desta demanda: ligar as correções no prompt com `EXEMPLOS_CONFIG=C` no Render (pedido do Paulo em 2026-12-03).
-- **Próximo passo:** retomada em 2026-12-03, com a chave local da OpenAI trocada: testar a proposta de regra com a IA de verdade, depois subir o app local com IA simulada e conferir a tela de Avaliações (propor, aprovar, corrigir, descartar) em 1440px e 390px.
-- Bloqueio: —
+—
 
 ## Fila (em ordem)
 - D-007 Conferir fontes e números no código: cada trecho de origem que a IA cita precisa existir nas anotações, e cada número do texto (idade, dose, escore, data) também; o que não bater vira pedido de reescrita e, se sobrar, aviso no bloco. Sem gastar IA.
@@ -43,6 +29,7 @@ Fora do objetivo, por decisão dele: a proteção de dados (D-001) e os demais i
 - B-003 /favicon.ico responde 404 — qualquer tela — abrir o console do navegador
 
 ## Feito
+- D-006 Regras aprendidas das edições e dos comentários — PR #5 — 2026-12-03 (proposta de regra testada com a IA de verdade; a 4.3 e a 4.4 da D-004 também)
 - D-004 Seções 4.3 e 4.4 do laudo — PR #4 — 2026-11-27 (sem deploy: falta o Manual Deploy no Render; IA de verdade não testada, chave local recusada)
 - B-001 Teste usa httpx2, CI com tblib e lint "não piorar" — PR #3 — 2026-11-27
 - D-000 Adoção do kit — PR #2 — 2026-11-27 (mergeado com CI vermelho por falta de proteção de branch; corrigido em B-001)
