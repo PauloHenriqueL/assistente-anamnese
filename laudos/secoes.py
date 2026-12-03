@@ -29,6 +29,8 @@ class Secao:
     ordem_livre: bool = False
     tipos_abertura: frozenset = frozenset()
     tipos_finais: frozenset = frozenset()
+    # Falso nas seções em que códigos e textos padrão não vêm do material: o código não confere números nem trechos citados.
+    fontes_no_material: bool = True
     # Seção que nem todo laudo tem aqui: sem texto, não vai como base para as seguintes nem gera aviso de base faltando.
     opcional: bool = False
     # Textos da tela antes da primeira geração: o convite da conversa vazia e a dica do campo de mensagem.
@@ -244,6 +246,7 @@ HIPOTESES = Secao(
         ("fechamento", "Fechamento"),
     ],
     contexto=["2", "4.2", "4.3", "4.4", "5.1"],
+    fontes_no_material=False,
     minimo_palavras=40,
     sem_minimo=frozenset({"fechamento", "abertura"}),
     pedido_inicial="Escreva a seção 5.2 com os diagnósticos e as hipóteses que eu indiquei na conversa.",
@@ -284,6 +287,7 @@ RECOMENDACOES = Secao(
         ("observacao", "Observação final"),
     ],
     contexto=["4.2", "4.3", "4.4", "5.1", "5.2"],
+    fontes_no_material=False,
     minimo_palavras=0,
     pedido_inicial="Escreva as recomendações e os encaminhamentos a partir das seções anteriores e do que eu indicar.",
     convite="Diga os encaminhamentos que quer incluir, ou peça para a IA propor a partir das seções anteriores.",

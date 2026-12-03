@@ -9,10 +9,19 @@ Harness confiável para o laudo (pedido do Paulo em 2026-12-03). Pronto quando a
 Fora do objetivo, por decisão dele: a proteção de dados (D-001) e os demais itens da fila.
 
 ## Em andamento
-—
+
+### D-007 Conferir fontes e números no código
+- Branch: d007-fontes-e-numeros · PR: —
+- Pedido: hoje só a IA confere a IA. O código passa a conferir, sem gastar IA, que cada trecho de origem citado existe no material do caso e que cada número do texto (idade, dose, escore, data) também.
+- Critérios de aceite:
+  - CA1: dado um bloco com um número que não está no material, quando a seção é gerada, então o bloco vai para a reescrita com o número apontado e, se sobrar, fica com o aviso de sem apoio; número por extenso que corresponde a um algarismo do material (e o contrário) não é acusado.
+  - CA2: dado um bloco que cita um trecho de origem que não existe no material, quando a seção é gerada, então acontece o mesmo; trecho copiado com diferença só de acento, caixa ou pontuação passa.
+  - CA3: dado um bloco da 5.2 ou da 6 (códigos e textos padrão) ou uma revisão de texto dela, quando a seção é gerada, então o código não confere números nem trechos.
+- Feito: `conferencia.sem_apoio_no_material` ligada em `servico._verificar`; quatro testes dos critérios; checagem verde; cinco seções fictícias geradas com a IA de verdade sem nenhuma acusação indevida. Sem mudança de tela (o aviso usa o "Sem apoio no material do caso" que já existia).
+- **Próximo passo:** revisões, PR e merge.
+- Bloqueio: —
 
 ## Fila (em ordem)
-- D-007 Conferir fontes e números no código: cada trecho de origem que a IA cita precisa existir nas anotações, e cada número do texto (idade, dose, escore, data) também; o que não bater vira pedido de reescrita e, se sobrar, aviso no bloco. Sem gastar IA.
 - D-008 Conferência com modelo mais forte que o da escrita: escolher o modelo, trocar `OPENAI_MODEL_VERIFICACAO` no Render e conferir os logs (operação; código só se a troca exigir).
 - D-009 Régua de qualidade e registro das chamadas: de 10 a 15 casos fictícios rodados sob demanda antes de mexer em prompt, e cada chamada à IA gravando modelo, tokens, tempo e versão do prompt.
 - D-010 Checagem final antes de copiar o laudo: avisar os blocos com pendência e as contradições entre seções, para um texto com problema apontado não sair sem ela ver.

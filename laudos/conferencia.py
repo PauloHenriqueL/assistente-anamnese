@@ -6,6 +6,7 @@ se ainda sobrar depois dela, aviso no bloco para a psicóloga ver.
 """
 
 import re
+import unicodedata
 from collections import Counter
 
 VERBOS_DE_RELATO = [
@@ -105,6 +106,60 @@ def problemas_de_estilo(secao, paragrafos, material):
             )
         if pedidos:
             resultado[p.id] = pedidos
+    return resultado
+
+
+NUMERO = re.compile(r"\d+(?:[.,]\d+)?")
+# Um e uma ficam de fora: quase sempre são artigos.
+POR_EXTENSO = {
+    "dois": 2, "duas": 2, "tres": 3, "quatro": 4, "cinco": 5, "seis": 6, "sete": 7, "oito": 8, "nove": 9, "dez": 10,
+    "onze": 11, "doze": 12, "treze": 13, "catorze": 14, "quatorze": 14, "quinze": 15, "dezesseis": 16,
+    "dezessete": 17, "dezoito": 18, "dezenove": 19, "vinte": 20, "trinta": 30, "quarenta": 40, "cinquenta": 50,
+    "sessenta": 60, "setenta": 70, "oitenta": 80, "noventa": 90, "cem": 100,
+}
+# Trecho citado conta como presente se está no material ou se quase todas as suas palavras estão.
+MINIMO_PALAVRAS_DO_TRECHO = 0.8
+
+
+def _plano(texto):
+    """Minúsculas, sem acento e sem pontuação: para comparar o que a IA copiou com o material."""
+    sem_acento = "".join(c for c in unicodedata.normalize("NFD", texto.lower()) if unicodedata.category(c) != "Mn")
+    return " ".join(re.findall(r"[a-z0-9]+(?:[.,][0-9]+)?", sem_acento))
+
+
+def _numeros(plano):
+    """Números de um texto já plano, em algarismos ou por extenso, todos na mesma forma."""
+    achados = {m.group(0).replace(",", ".").lstrip("0") or "0" for m in NUMERO.finditer(plano)}
+    return achados | {str(POR_EXTENSO[p]) for p in plano.split() if p in POR_EXTENSO}
+
+
+def _trecho_presente(trecho, material, palavras_do_material):
+    palavras = [p for p in trecho.split() if len(p) > 3]
+    if trecho in material or len(palavras) < 3:
+        return True
+    return sum(p in palavras_do_material for p in palavras) / len(palavras) >= MINIMO_PALAVRAS_DO_TRECHO
+
+
+def sem_apoio_no_material(secao, paragrafos, material):
+    """{id do bloco: [o que o código não achou no material]}: números do texto e trechos de origem citados.
+
+    Não gasta IA e não depende de a segunda chamada perceber. Fica de fora o texto que ela mesma
+    escreveu (revisão) e as seções em que códigos e textos padrão não vêm do material.
+    """
+    if not secao.fontes_no_material:
+        return {}
+    material = _plano(material or "")
+    numeros, palavras = _numeros(material), set(material.split())
+    resultado = {}
+    for p in paragrafos:
+        if p.modo.value == "revisao":
+            continue
+        achados = [f"o número {n}" for n in sorted(_numeros(_plano(p.texto)) - numeros)]
+        achados += [
+            f"a fonte citada «{t.strip()[:80]}»" for t in p.trechos_origem if not _trecho_presente(_plano(t), material, palavras)
+        ]
+        if achados:
+            resultado[p.id] = achados
     return resultado
 
 

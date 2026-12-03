@@ -7,7 +7,7 @@ from django.core.management import call_command
 from django.test import TestCase, override_settings
 from django.utils import timezone
 
-from . import aprendizado, exemplos, gemini, papeis, prompt, secoes, servico
+from . import aprendizado, conferencia, exemplos, gemini, papeis, prompt, secoes, servico
 from .extracao import ArquivoInvalido, texto_do_arquivo
 from .models import Avaliacao, Exemplo, Laudo, Mensagem, Papel, Paragrafo, RegraAprendida, Versao
 
@@ -1708,3 +1708,55 @@ class RegrasAprendidasTestes(TestCase):
         self.assertEqual(r.status_code, 404)
         regra.refresh_from_db()
         self.assertEqual((regra.estado, regra.texto), ("proposta", "Regra da gestora"))
+
+
+class FontesENumerosTestes(TestCase):
+    """O código confere, sem gastar IA, os números do texto e os trechos de origem citados."""
+
+    MATERIAL = "Bruno, 29a. Medicação: metilfenidato 10 mg pela manhã. Terapia há 8 meses. Toma café três vezes ao dia."
+
+    def setUp(self):
+        self.dona = usuaria()
+        self.client.force_login(self.dona)
+        self.laudo = Laudo.objects.create(dono=self.dona, paciente="Bruno", anamnese=self.MATERIAL)
+
+    def _achados(self, texto, trechos=(), secao=secoes.ANAMNESE, modo="geracao"):
+        bloco = par("N1", "outro", texto=texto, trechos=list(trechos), modo=modo)
+        return conferencia.sem_apoio_no_material(secao, [bloco], self.MATERIAL).get("N1", [])
+
+    def test_D007_CA1_numero_fora_do_material_pede_reescrita_e_vira_aviso(self):
+        errado = "- Uso de Medicação: Faz uso de metilfenidato 20 mg pela manhã."
+        certo = "- Uso de Medicação: Faz uso de metilfenidato 10 mg pela manhã."
+        respostas = [resposta(par("novo", "medicacao", texto=errado)), resposta(par("N1", "medicacao", texto=certo))]
+        with mock.patch.object(gemini, "gerar", side_effect=respostas) as gerar, \
+             mock.patch.object(gemini, "verificar", return_value=verificacao()):
+            servico.processar_mensagem(self.laudo, "")
+        self.assertIn("Retire ou corrija o que não está no material: o número 20", gerar.call_args_list[1].args[1])
+        versao = Versao.objects.get()
+        self.assertEqual((versao.texto, versao.sem_apoio), (certo, []))
+        # Se a reescrita insistir no número, o bloco fica com o aviso na tela.
+        outro = Laudo.objects.create(dono=self.dona, paciente="Bruno", anamnese=self.MATERIAL)
+        respostas = [resposta(par("novo", "medicacao", texto=errado)), resposta(par("N1", "medicacao", texto=errado))]
+        with mock.patch.object(gemini, "gerar", side_effect=respostas), \
+             mock.patch.object(gemini, "verificar", return_value=verificacao()):
+            servico.processar_mensagem(outro, "")
+        self.assertEqual(outro.paragrafos.get().versao_atual().sem_apoio, ["o número 20"])
+        self.assertContains(self.client.get(f"/laudos/{outro.id}/secao/4.2/"), "Sem apoio no material do caso: o número 20")
+
+    def test_D007_CA1_numero_por_extenso_e_em_algarismo_se_equivalem(self):
+        self.assertEqual(self._achados("Aos 29 anos, faz terapia há oito meses e toma café 3 vezes ao dia, com dose de 10 mg."), [])
+        self.assertEqual(self._achados("Faz terapia há doze meses e tem dois irmãos."), ["o número 12", "o número 2"])
+        self.assertEqual(self._achados("Relata que um amigo e uma colega o ajudam."), [])  # um e uma são artigos
+
+    def test_D007_CA2_trecho_de_origem_precisa_existir_no_material(self):
+        inventado = "O paciente toca violino desde a infância com dedicação"
+        self.assertEqual(self._achados("Texto.", [inventado]), [f"a fonte citada «{inventado}»"])
+        # Copiado do material, mesmo com outra caixa, acento ou pontuação, passa.
+        self.assertEqual(self._achados("Texto.", ["MEDICACAO: Metilfenidato 10 mg, pela manhã", "terapia há 8 meses"]), [])
+
+    def test_D007_CA3_secoes_de_texto_padrao_e_revisao_dela_ficam_de_fora(self):
+        codigo = "Transtorno do Déficit de Atenção (DSM-5-TR 314.01, CID-11 6A05.2), com reavaliação em 2 anos."
+        self.assertEqual(self._achados(codigo, ["trecho que não existe no material do caso"], secao=secoes.HIPOTESES), [])
+        self.assertEqual(self._achados(codigo, secao=secoes.RECOMENDACOES), [])
+        self.assertEqual(self._achados("Ela escreveu 45 no próprio texto.", modo="revisao"), [])
+        self.assertTrue(self._achados("Ela escreveu 45 no próprio texto."))

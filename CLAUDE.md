@@ -46,7 +46,7 @@ Projeto Django `config/`, app único `laudos/`. O fluxo de IA está isolado em a
 ### O pipeline de uma mensagem — `laudos/servico.py`
 `processar_mensagem(laudo, texto, chave_secao)` é o coração do sistema. Para cada mensagem da psicóloga:
 1. **Gera** (`gemini.gerar`): a IA devolve só os blocos criados/alterados, em formato estruturado.
-2. **Verifica** (`_verificar` → `gemini.verificar`): uma segunda chamada confere cada bloco contra o material do caso e lista o que **faltou** e o que está **sem apoio**. Para blocos em modo `revisao`, mede com `difflib` se a IA mudou demais o texto da psicóloga (`LIMITE_MUDANCA_REVISAO`).
+2. **Verifica** (`_verificar` → `gemini.verificar`): uma segunda chamada confere cada bloco contra o material do caso e lista o que **faltou** e o que está **sem apoio**. O código soma a isso, sem gastar IA, o que ele mesmo não achou no material (`conferencia.sem_apoio_no_material`): cada número do texto, em algarismo ou por extenso, e cada trecho de origem citado. Ficam de fora as revisões de texto dela e as seções com `fontes_no_material=False` (5.2 e 6, que têm códigos e textos padrão). Para blocos em modo `revisao`, mede com `difflib` se a IA mudou demais o texto da psicóloga (`LIMITE_MUDANCA_REVISAO`).
 3. **Reescreve uma vez** só os blocos com problema; a reescrita é verificada de novo e o que ainda sobrar vira **aviso** no bloco (campos `faltou`/`sem_apoio` da `Versao`).
 4. **Aplica** (`_aplicar`) em transação: cria uma nova `Versao` por bloco afetado, sem tocar nos demais.
 
