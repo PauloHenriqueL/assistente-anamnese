@@ -13,6 +13,10 @@ Fora do objetivo, por decisão dele: a proteção de dados (D-001) e os demais i
 —
 
 ## Fila (em ordem)
+- D-001 LGPD: formalizar retenção, backup e registro de quem acessa o quê (dados de saúde) (antigo: Próximas etapas)
+- D-002 Contratos de módulos e checagem de ciclos (import-linter) quando os módulos forem definidos
+- D-003 Busca por semelhança com pgvector — só quando houver centenas de pares aprovados (antigo: Próximas etapas)
+- D-005 E2E Playwright no projeto: escolher o framework (o kit prevê Playwright Test em TS) e criar uma IA simulada para rodar sem rede; depois, um E2E por critério de aceite da D-004
 
 ## Bloqueado (precisa do Paulo)
 - D-008 Conferência com modelo mais forte: em blocos fictícios com erros plantados, gpt-6-luna, gpt-6.1-terra e gpt-6.2-sol acertaram todos. Decidir se troca `OPENAI_MODEL_VERIFICACAO` mesmo assim, ou rodar `manage.py regua` com cada modelo e comparar.
