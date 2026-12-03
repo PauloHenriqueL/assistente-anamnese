@@ -130,6 +130,20 @@ Se estiver tudo certo, devolva listas vazias. Não sugira mudanças de estilo.
 """
 
 
+CONTRADICOES = """
+Você revisa um laudo neuropsicológico pronto, escrito seção por seção, antes de ele ser entregue. Compare as seções entre si e com a anamnese e aponte só contradições: quando uma seção afirma algo que outra seção ou a anamnese desmente.
+
+Exemplos do que apontar:
+- um fato que muda de uma seção para outra, como idade, medicação, dose, escolaridade, quem informou ou há quanto tempo acontece;
+- um resultado de teste ou um nome de instrumento diferente entre a 5.1 e a 5.2;
+- um diagnóstico da 5.2 sem nenhum apoio nos relatos (4.2, 4.3) nem nos resultados (5.1), ou uma hipótese descartada que outra seção trata como confirmada;
+- uma recomendação da seção 6 que contradiz a conclusão, como tratar um diagnóstico que foi descartado;
+- a observação clínica (4.4) dizendo o contrário do que outra seção afirma sobre o comportamento nas sessões.
+
+Não aponte estilo, repetição, falta de informação nem diferença de detalhamento entre seções: uma seção pode trazer menos detalhes que outra sem contradizê-la. Em secoes, escreva as chaves das seções envolvidas, como 4.2 e 5.2. Em descricao, uma ou duas frases dizendo o que cada seção afirma. Se não houver contradição, devolva a lista vazia.
+"""
+
+
 def instrucao_verificacao(secao):
     texto = VERIFICACAO + f"\n## Seção conferida: {secao.titulo}\n"
     if secao.regras_verificacao:

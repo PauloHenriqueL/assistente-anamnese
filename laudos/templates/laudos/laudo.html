@@ -21,6 +21,7 @@
       </div>
       {% if dona_do_laudo %}<p class="cartao-texto discreto">Cada seção tem a própria conversa. A IA recebe a anamnese, as seções anteriores e o que você contar na conversa daquela seção.</p>{% endif %}
 
+      {% if pendencias %}<p class="aviso atencao" id="aviso-pendencias">{% include 'laudos/componentes/icone.html' with nome='alerta' tamanho=15 %} {{ pendencias|length }} bloco{{ pendencias|pluralize }} ainda com aviso da conferência. Ao copiar o laudo, você vê a lista.</p>{% endif %}
       <ul class="lista-secoes">
         {% for item in situacao %}
           <li>
@@ -45,6 +46,15 @@
       </ul>
     </section>
 
+    <section class="cartao mt" id="checagem" data-url="{% url 'checar_laudo' laudo.id %}">
+      <div class="cartao-cabecalho">
+        <span class="icone">{% include 'laudos/componentes/icone.html' with nome='info' %}</span>
+        <h2>Contradições entre as seções</h2>
+        <div class="direita"><button type="button" class="botao" id="checar">Checar o laudo</button></div>
+      </div>
+      <p class="cartao-texto discreto" id="resultado-checagem">Antes de entregar, a IA lê as seções escritas e aponta o que uma diz contra a outra, como um dado que muda ou um diagnóstico sem apoio.</p>
+    </section>
+
     <section class="cartao mt">
       <details class="anamnese solta">
         <summary>{% include 'laudos/componentes/icone.html' with nome='anamnese' tamanho=15 %} Anamnese enviada{% if laudo.arquivo_nome %}: {{ laudo.arquivo_nome }}{% endif %}</summary>
@@ -53,4 +63,5 @@
     </section>
   </div>
 </div>
+{% include "laudos/_pendencias.html" %}
 {% endblock %}

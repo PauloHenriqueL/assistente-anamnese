@@ -12,6 +12,7 @@ urlpatterns = [
     path("laudos/novo/", views.novo, name="novo"),
     path("laudos/<int:laudo_id>/", views.laudo, name="laudo"),
     path("laudos/<int:laudo_id>/texto/", views.texto_completo, name="texto_completo"),
+    path("laudos/<int:laudo_id>/checar/", views.checar_laudo, name="checar_laudo"),
     path("laudos/<int:laudo_id>/secao/<str:chave>/", views.secao, name="secao"),
     path("laudos/<int:laudo_id>/secao/<str:chave>/mensagem/", views.mensagem, name="mensagem"),
     path("laudos/<int:laudo_id>/secao/<str:chave>/andamento/", views.andamento, name="andamento"),

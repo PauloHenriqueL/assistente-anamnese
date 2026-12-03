@@ -295,15 +295,50 @@
     });
   }
 
-  // Copiar a 4.2 inteira
+  // Copiar a seção ou o laudo. Com bloco ainda com aviso, mostra a lista antes e ela decide.
   const copiar = document.getElementById("copiar");
+  const pendencias = document.getElementById("dialogo-pendencias");
   if (copiar) {
     copiar.addEventListener("click", async () => {
+      if (pendencias && (await abrir(pendencias)) !== "ok") return;
       const texto = await (await fetch(copiar.dataset.url)).text();
       await navigator.clipboard.writeText(texto);
       const rotulo = copiar.querySelector("span") || copiar;
       rotulo.textContent = "Copiado";
       setTimeout(() => (rotulo.textContent = copiar.dataset.rotulo || "Copiar"), 2000);
+    });
+  }
+
+  // Checar contradições entre as seções do laudo
+  const checar = document.getElementById("checar");
+  if (checar) {
+    const resultado = document.getElementById("resultado-checagem");
+    checar.addEventListener("click", async () => {
+      checar.disabled = true;
+      resultado.textContent = "A IA está lendo o laudo inteiro. Pode levar um minuto.";
+      try {
+        const corpo = await enviar(document.getElementById("checagem").dataset.url);
+        resultado.replaceChildren();
+        if (!corpo.contradicoes.length) {
+          resultado.textContent = "Nenhuma contradição encontrada entre as seções escritas.";
+        } else {
+          const lista = document.createElement("ul");
+          lista.className = "contradicoes";
+          for (const c of corpo.contradicoes) {
+            const item = document.createElement("li");
+            const onde = document.createElement("strong");
+            onde.textContent = c.secoes.join(" e ") + ": ";
+            item.append(onde, c.descricao);
+            lista.append(item);
+          }
+          resultado.append(lista);
+        }
+      } catch (erro) {
+        resultado.textContent = "Não foi possível checar agora.";
+        recado(erro.message);
+      } finally {
+        checar.disabled = false;
+      }
     });
   }
 })();

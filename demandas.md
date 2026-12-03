@@ -16,21 +16,30 @@ Fora do objetivo, por decisão dele: a proteção de dados (D-001) e os demais i
 - Critérios de aceite:
   - CA1: dado o Render, quando uma seção é gerada, então a conferência roda num modelo mais forte que o da escrita (`OPENAI_MODEL_VERIFICACAO`), e a escrita continua no modelo barato.
   - CA2: dado o modelo novo, quando roda nos casos fictícios, então não dá erro de formato e aponta ao menos os problemas que o modelo antigo apontava.
-- **Próximo passo:** comparar luna e um modelo mais forte nos casos fictícios, trocar a variável no Render e conferir os logs.
+- Feito: comparação em blocos fictícios com 5 erros óbvios e 7 sutis plantados (informante trocado, fato invertido, número trocado, parente inventado): gpt-6-luna, gpt-6.1-terra e gpt-6.2-sol acertaram todos, duas rodadas cada, em 3 a 5 s.
+- **Próximo passo:** decisão do Paulo. Sem ganho medido, a troca encareceria a conferência sem motivo; a D-009 traz a régua para repetir a comparação em casos mais longos.
+- Bloqueio: decisão do Paulo sobre trocar ou não o modelo.
+
+### D-009 Registro das chamadas e régua de qualidade
+- Branch: d008-d010-harness · PR: —
+- Critérios de aceite:
+  - CA1: dada qualquer chamada à IA (gerar, conferir, propor regra), quando ela termina ou falha, então fica gravado: etapa, seção, laudo, modelo, raciocínio, tokens de entrada e de saída, tempo, versão do sistema no ar (commit) e erro, sem guardar o texto do paciente.
+  - CA2: dado um gestor, quando abre Avaliações, então vê por mês quantas chamadas houve, tokens e tempo médio por etapa.
+  - CA3: dado o comando `regua`, quando roda, então gera as seções de 10 a 15 casos fictícios versionados no repositório com a IA de verdade e grava um relatório (avisos de sem apoio, faltou, escrita, tamanho, tokens e tempo por caso) para comparar antes e depois de mexer em prompt ou modelo.
+- Feito: `ChamadaIA` (migração 0012) gravada em toda chamada; resumo mensal em Avaliações; comando `regua` com dez casos fictícios em `laudos/seeds/regua.json`; testes dos três critérios.
+- **Próximo passo:** ler o relatório da primeira rodada da régua, revisões e PR junto com a D-010.
+- Bloqueio: —
+
+### D-010 Checagem final antes de copiar o laudo
+- Branch: d008-d010-harness · PR: —
+- Critérios de aceite:
+  - CA1: dado um laudo com blocos que têm aviso (faltou, sem apoio, escrita), quando ela clica em Copiar laudo ou Copiar seção, então aparece a lista desses blocos, com link para cada um, e ela escolhe copiar mesmo assim ou voltar; sem pendências, copia direto como hoje.
+  - CA2: dado um laudo com seções escritas, quando ela pede a checagem, então uma chamada de IA aponta contradições entre seções (por exemplo, diagnóstico da 5.2 sem apoio na 4.2 e na 5.1, ou nome de teste diferente), mostradas na visão geral do laudo.
+- Feito: lista de blocos com aviso antes de Copiar laudo e Copiar seção; "Checar o laudo" na visão geral; testes dos dois critérios. Com a IA de verdade, num laudo fictício com contradições plantadas, achou a de medicação nas três rodadas e não achou o nome de teste trocado entre a 5.1 e a 5.2.
+- **Próximo passo:** conferir as telas no navegador, revisões e PR.
 - Bloqueio: —
 
 ## Fila (em ordem)
-- D-009 Registro das chamadas e régua de qualidade
-  - CA1: dada qualquer chamada à IA (gerar, conferir, propor regra), quando ela termina ou falha, então fica gravado: etapa, seção, laudo, modelo, raciocínio, tokens de entrada e de saída, tempo, versão do prompt (hash) e erro, sem guardar o texto do paciente.
-  - CA2: dado um gestor, quando abre Avaliações, então vê por mês quantas chamadas houve, tokens e tempo médio por etapa.
-  - CA3: dado o comando `regua`, quando roda, então gera as seções de 10 a 15 casos fictícios versionados no repositório com a IA de verdade e grava um relatório (avisos de sem apoio, faltou, escrita, tamanho, tokens e tempo por caso) para comparar antes e depois de mexer em prompt ou modelo.
-- D-010 Checagem final antes de copiar o laudo
-  - CA1: dado um laudo com blocos que têm aviso (faltou, sem apoio, escrita), quando ela clica em Copiar laudo ou Copiar seção, então aparece a lista desses blocos, com link para cada um, e ela escolhe copiar mesmo assim ou voltar; sem pendências, copia direto como hoje.
-  - CA2: dado um laudo com seções escritas, quando ela pede a checagem, então uma chamada de IA aponta contradições entre seções (por exemplo, diagnóstico da 5.2 sem apoio na 4.2 e na 5.1, ou nome de teste diferente), mostradas na visão geral do laudo.
-- D-001 LGPD: formalizar retenção, backup e registro de quem acessa o quê (dados de saúde) (antigo: Próximas etapas)
-- D-002 Contratos de módulos e checagem de ciclos (import-linter) quando os módulos forem definidos
-- D-003 Busca por semelhança com pgvector — só quando houver centenas de pares aprovados (antigo: Próximas etapas)
-- D-005 E2E Playwright no projeto: escolher o framework (o kit prevê Playwright Test em TS) e criar uma IA simulada para rodar sem rede; depois, um E2E por critério de aceite da D-004
 
 ## Bloqueado (precisa do Paulo)
 —

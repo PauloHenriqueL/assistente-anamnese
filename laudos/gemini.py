@@ -7,6 +7,7 @@ nos testes. O nome do módulo ficou gemini por ser o provedor original.
 
 import enum
 import logging
+import os
 import time
 
 from django.conf import settings
@@ -52,6 +53,15 @@ class ItemVerificacao(BaseModel):
 
 class RespostaVerificacao(BaseModel):
     itens: list[ItemVerificacao]
+
+
+class Contradicao(BaseModel):
+    secoes: list[str]
+    descricao: str
+
+
+class RespostaContradicoes(BaseModel):
+    contradicoes: list[Contradicao]
 
 
 class RegraProposta(BaseModel):
@@ -109,7 +119,9 @@ def _chamar_gemini(sistema, conteudo, esquema, temperatura, verificacao, escolha
         temperature=temperatura,
         http_options=types.HttpOptions(timeout=settings.IA_TIMEOUT * 1000),  # em milissegundos
     )
-    return cliente.models.generate_content(model=settings.GEMINI_MODEL, contents=conteudo, config=config).text
+    resposta = cliente.models.generate_content(model=settings.GEMINI_MODEL, contents=conteudo, config=config)
+    uso = resposta.usage_metadata
+    return resposta.text, getattr(uso, "prompt_token_count", 0) or 0, getattr(uso, "candidates_token_count", 0) or 0
 
 
 def _chamar_openai(sistema, conteudo, esquema, temperatura, verificacao, escolha=None):
@@ -141,7 +153,8 @@ def _chamar_openai(sistema, conteudo, esquema, temperatura, verificacao, escolha
     mensagem = resposta.choices[0].message
     if getattr(mensagem, "refusal", None):
         raise ErroGemini("A IA se recusou a responder a este pedido. Tente reformular a mensagem.")
-    return mensagem.content
+    uso = resposta.usage
+    return mensagem.content, getattr(uso, "prompt_tokens", 0) or 0, getattr(uso, "completion_tokens", 0) or 0
 
 
 def _sem_chave():
@@ -170,16 +183,38 @@ def _classificar(erro):
     return sem_cota, passageiro and not sem_cota
 
 
-def chamar(sistema, conteudo, esquema, temperatura, verificacao=False, escolha=None):
+def _registrar(etapa, secao, laudo_id, escolha, verificacao, inicio, entrada, saida, erro=""):
+    """Grava a chamada para investigação e custo. Uma falha aqui nunca derruba a geração."""
+    from django.db import close_old_connections, connection
+
+    from .models import ChamadaIA
+
+    modelo_escolhido, esforco = escolha or ("", raciocinio(verificacao))
+    try:
+        if not connection.in_atomic_block:
+            close_old_connections()  # o Neon fecha conexões paradas enquanto a IA pensa
+        ChamadaIA.objects.create(
+            etapa=etapa, laudo_id=laudo_id, secao=secao or "", modelo=modelo_escolhido or modelo(verificacao),
+            raciocinio=esforco or "", tokens_entrada=entrada, tokens_saida=saida,
+            segundos=round(time.monotonic() - inicio, 1), versao=os.environ.get("RENDER_GIT_COMMIT", "local")[:12],
+            erro=erro[:500],
+        )
+    except Exception:
+        logger.exception("Falha ao registrar a chamada à IA")
+
+
+def chamar(sistema, conteudo, esquema, temperatura, verificacao=False, escolha=None, etapa="gerar", secao="", laudo_id=None):
     falta = _sem_chave()
     if falta:
         raise ErroGemini(falta)
     chamada = _chamar_openai if provedor() == "openai" else _chamar_gemini
+    inicio = time.monotonic()
     for tentativa, espera in enumerate(ESPERAS + [None], 1):
         try:
-            texto = chamada(sistema, conteudo, esquema, temperatura, verificacao, escolha)
+            texto, entrada, saida = chamada(sistema, conteudo, esquema, temperatura, verificacao, escolha)
             break
-        except ErroGemini:
+        except ErroGemini as erro:
+            _registrar(etapa, secao, laudo_id, escolha, verificacao, inicio, 0, 0, str(erro))
             raise
         except Exception as erro:  # os SDKs levantam vários tipos; mostramos a mensagem para a usuária
             sem_cota, passageiro = _classificar(erro)
@@ -187,7 +222,9 @@ def chamar(sistema, conteudo, esquema, temperatura, verificacao=False, escolha=N
                 time.sleep(espera)
                 continue
             logger.error("Falha na chamada à IA (%s, %s): %s", provedor(), modelo(verificacao), erro)
+            _registrar(etapa, secao, laudo_id, escolha, verificacao, inicio, 0, 0, str(erro))
             raise ErroGemini(_mensagem_de_erro(str(erro), sem_cota, passageiro, tentativa)) from erro
+    _registrar(etapa, secao, laudo_id, escolha, verificacao, inicio, entrada, saida)
     if not texto:
         raise ErroGemini("A IA devolveu uma resposta vazia. Tente enviar a mensagem de novo.")
     try:
@@ -222,18 +259,27 @@ def esquema_resposta(chave_secao):
     return create_model(f"Resposta{nome}", mensagem=(str, ...), paragrafos=(list[Paragrafo], ...), remover=(list[str], ...))
 
 
-def gerar(sistema, conteudo, chave_secao="4.2", escolha=None):
+def gerar(sistema, conteudo, chave_secao="4.2", escolha=None, laudo_id=None):
     """`escolha` = (modelo, raciocínio) vindos da tela; None usa o padrão do .env."""
     especifica = chamar(
-        sistema, conteudo, esquema_resposta(chave_secao), temperatura=settings.GEMINI_TEMPERATURA, escolha=escolha
+        sistema, conteudo, esquema_resposta(chave_secao), temperatura=settings.GEMINI_TEMPERATURA, escolha=escolha,
+        secao=chave_secao, laudo_id=laudo_id,
     )
     return RespostaIA.model_validate(especifica.model_dump(mode="json"))
 
 
-def verificar(sistema, conteudo):
-    return chamar(sistema, conteudo, RespostaVerificacao, temperatura=0.0, verificacao=True)
+def verificar(sistema, conteudo, chave_secao="", laudo_id=None):
+    return chamar(
+        sistema, conteudo, RespostaVerificacao, temperatura=0.0, verificacao=True, etapa="conferir",
+        secao=chave_secao, laudo_id=laudo_id,
+    )
 
 
-def propor_regra(sistema, conteudo):
+def contradicoes(sistema, conteudo, laudo_id=None):
+    """Lê o laudo inteiro e aponta o que uma seção diz contra outra. Usa o modelo da verificação."""
+    return chamar(sistema, conteudo, RespostaContradicoes, temperatura=0.0, verificacao=True, etapa="laudo", laudo_id=laudo_id)
+
+
+def propor_regra(sistema, conteudo, chave_secao="", laudo_id=None):
     """Lê uma correção dela e devolve a preferência de escrita por trás. Usa o modelo da verificação."""
-    return chamar(sistema, conteudo, RegraProposta, temperatura=0.0, verificacao=True)
+    return chamar(sistema, conteudo, RegraProposta, temperatura=0.0, verificacao=True, etapa="regra", secao=chave_secao, laudo_id=laudo_id)

@@ -88,7 +88,7 @@
         </div>
         <div class="cartao-corpo">
           {% for paragrafo, versao in paragrafos %}
-            {% include "laudos/_paragrafo.html" with editavel=True %}
+            {% include "laudos/_paragrafo.html" with editavel=True ancora=True %}
           {% empty %}
             <div class="estado-vazio">
               <span class="marca-agua">{% include 'laudos/componentes/icone.html' with nome='laudos' tamanho=24 %}</span>
@@ -195,4 +195,5 @@
   </form>
 </dialog>
 {% endif %}
+{% include "laudos/_pendencias.html" %}
 {% endblock %}

@@ -80,6 +80,22 @@
 
 <section class="cartao mt">
   <div class="cartao-cabecalho">
+    <span class="icone">{% include 'laudos/componentes/icone.html' with nome='avaliacoes' %}</span>
+    <h2>Uso da IA</h2>
+  </div>
+  {% if uso_da_ia %}
+    <table>
+      <thead><tr><th>Mês</th><th>Etapa</th><th>Chamadas</th><th>Com erro</th><th>Tokens de entrada</th><th>Tokens de saída</th><th>Tempo médio</th></tr></thead>
+      <tbody>{% for x in uso_da_ia %}<tr><td>{{ x.mes|date:"m/Y" }}</td><td>{{ x.etapa }}</td><td>{{ x.n }}</td><td>{{ x.erros }}</td><td>{{ x.entrada }}</td><td>{{ x.saida }}</td><td>{{ x.segundos|floatformat:0 }} s</td></tr>{% endfor %}</tbody>
+    </table>
+    <p class="discreto" style="padding:12px 20px 16px;margin:0">Cada chamada fica registrada com o modelo e a versão do sistema, em Administração → Chamadas à IA, para investigar um texto ruim.</p>
+  {% else %}
+    <div class="estado-vazio"><span class="marca-agua">{% include 'laudos/componentes/icone.html' with nome='vazio' tamanho=24 %}</span><h2>Nenhuma chamada registrada ainda</h2><p>Os números aparecem aqui a partir da próxima vez que a IA escrever.</p></div>
+  {% endif %}
+</section>
+
+<section class="cartao mt">
+  <div class="cartao-cabecalho">
     <span class="icone">{% include 'laudos/componentes/icone.html' with nome='info' %}</span>
     <h2>Reforços que entram no prompt agora</h2>
   </div>
