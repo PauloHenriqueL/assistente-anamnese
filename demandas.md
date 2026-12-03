@@ -19,13 +19,13 @@ Fora do objetivo, por decisão dele: a proteção de dados (D-001) e os demais i
 - D-005 E2E Playwright no projeto: escolher o framework (o kit prevê Playwright Test em TS) e criar uma IA simulada para rodar sem rede; depois, um E2E por critério de aceite da D-004
 
 ## Bloqueado (precisa do Paulo)
-- D-008 Conferência com modelo mais forte: em blocos fictícios com erros plantados, gpt-6-luna, gpt-6.1-terra e gpt-6.2-sol acertaram todos. Decidir se troca `OPENAI_MODEL_VERIFICACAO` mesmo assim, ou rodar `manage.py regua` com cada modelo e comparar.
-
+—
 ## Bugs
 - B-002 Rolagem horizontal no celular nas telas de seção que já têm conversa ou blocos — /laudos/<id>/secao/<chave>/ em 390px — entrar no celular, abrir uma seção com blocos e rolar até o campo de mensagem: o botão Enviar e o painel de blocos ficam cortados (já acontecia na 4.2)
 - B-003 /favicon.ico responde 404 — qualquer tela — abrir o console do navegador
 
 ## Feito
+- D-008 Conferência com modelo mais forte — sem PR — 2026-12-03 (Paulo decidiu manter gpt-6-luna: os modelos mais caros empataram nos erros plantados)
 - D-010 Checagem final antes de copiar o laudo — PR #7 — 2026-12-03
 - D-009 Registro das chamadas e régua de qualidade — PR #7 — 2026-12-03
 - D-007 Código confere números e fontes citadas — PR #6 — 2026-12-03
@@ -35,6 +35,7 @@ Fora do objetivo, por decisão dele: a proteção de dados (D-001) e os demais i
 - D-000 Adoção do kit — PR #2 — 2026-11-27 (mergeado com CI vermelho por falta de proteção de branch; corrigido em B-001)
 
 ## Decisões
+- 2026-12-03 Conferência continua no gpt-6-luna (D-008): terra e sol empataram com ele nos testes; reavaliar com a régua se a conferência começar a deixar passar erros.
 - 2026-12-03 Paulo: resolver, nesta ordem, aprendizado (D-006), conferência de fontes e números (D-007), modelo da conferência (D-008), medição de qualidade e registro das chamadas (D-009) e checagem final ao copiar (D-010). A proteção de dados fica fora por ora. O Claude opera o Render pelo conector (variáveis e deploy).
 - 2026-11-27 Seções 4.3 e 4.4 são opcionais como base (sem texto, não avisam nem entram no material); o padrão da 4.4 é o texto que o Paulo passou, e a observação dos laudos antigos não vira exemplo (redação antiga do padrão).
 - 2026-11-27 Decisões da entrevista original (escopo, like/deslike, verificação, modo revisão, banco, acesso, segurança, provedores) seguem valendo: ver `historico.md` → "Decisões da entrevista" e "Decisões tomadas por mim".
