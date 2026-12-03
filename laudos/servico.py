@@ -142,18 +142,19 @@ def _verificar(laudo, secao, paragrafos, do_zero=False):
     feitas no código (conferencia.py), que não dependem de o modelo obedecer ao prompt.
     """
     problemas = {}
+    material = _material(laudo, secao, do_zero)
     for p in paragrafos:
         if p.modo.value == "revisao" and p.texto_base_usuaria and not p.pediu_acrescimo:
             if _mudanca(p.texto_base_usuaria, p.texto) < LIMITE_MUDANCA_REVISAO:
                 _registro(problemas, p.id)["mudou_demais"] = True
-    for chave, pedidos in conferencia.problemas_de_estilo(secao, paragrafos, _material(laudo, secao, do_zero)).items():
+    for chave, pedidos in conferencia.problemas_de_estilo(secao, paragrafos, material).items():
         _registro(problemas, chave)["estilo"] = pedidos
 
     conferir_faltou = {
         p.id for p in paragrafos if secao.conferir_faltou and (p.modo.value == "geracao" or p.pediu_acrescimo)
     }
     conteudo = (
-        f"{_material(laudo, secao, do_zero)}\n\n"
+        f"{material}\n\n"
         f"# {secao.titulo}, texto escrito\n{_secao_resultante(laudo, secao, paragrafos, do_zero)}\n\n"
         "# Blocos a conferir\n"
         + "\n".join(
@@ -171,6 +172,10 @@ def _verificar(laudo, secao, paragrafos, do_zero=False):
             registro = _registro(problemas, item.id)
             registro["faltou"] = faltou
             registro["sem_apoio"] = item.sem_apoio
+    # O que o código não achou no material soma ao que a IA apontou.
+    for chave, achados in conferencia.sem_apoio_no_material(secao, paragrafos, material).items():
+        registro = _registro(problemas, chave)
+        registro["sem_apoio"] = registro["sem_apoio"] + achados
     return problemas
 
 
