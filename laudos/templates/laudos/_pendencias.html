@@ -7,7 +7,7 @@
       <ul class="lista pendencias">
         {% for s, p, v in pendencias %}
           <li>
-            <a class="nome" href="{% url 'secao' laudo.id s.chave %}#p{{ p.id }}">{{ s.chave }} · {{ p.rotulo }}</a>
+            <a class="nome" href="{% url 'secao' laudo.id s.chave %}#p{{ p.id }}">{{ s.chave }} · {{ p.rotulo|cut:"- " }}</a>
             <span class="apagado">{% if v.sem_apoio %}sem apoio{% endif %}{% if v.faltou %}{% if v.sem_apoio %}, {% endif %}faltou{% endif %}{% if v.estilo %}{% if v.sem_apoio or v.faltou %}, {% endif %}escrita{% endif %}</span>
           </li>
         {% endfor %}
