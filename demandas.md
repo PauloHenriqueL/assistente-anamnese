@@ -10,10 +10,7 @@ Fora do objetivo, por decisão dele: a proteção de dados (D-001) e os demais i
 
 ## Em andamento
 
-- D-014 Aprendizado sem aprovação e visível — branch `d014-aprendizado-visivel`
-  - Feito: regra tirada da correção já nasce em uso (sem aprovar; as 9 paradas viram em uso pela migração 0014); na seção, a gestora vê o que foi aprendido na semana e pode corrigir ou parar de usar; "Não gostei" exige motivo ou comentário; cada resposta da IA mostra o que ela usou (regras, reforços, textos aprovados, correções). Suíte 161 OK; tela conferida a 1440px.
-  - Próximo passo: Paulo aprovar o deploy (a migração 0014 muda o estado das 9 regras em produção; fazer backup antes) e o merge do PR.
-  - Critérios: CA1 correção vira regra em uso e aparece na seção; CA2 Não gostei sem motivo nem comentário é recusado; CA3 resposta mostra o que a IA usou.
+—
 
 ## Fila (em ordem)
 - D-001 LGPD: formalizar retenção, backup e registro de quem acessa o quê (dados de saúde) (antigo: Próximas etapas)
@@ -27,6 +24,7 @@ Fora do objetivo, por decisão dele: a proteção de dados (D-001) e os demais i
 —
 
 ## Feito
+- D-014 Aprendizado sem aprovação e visível: regra da correção já vale, a seção mostra o que a IA aprendeu, Não gostei pede motivo, a resposta mostra o que a IA usou — PR #12 — 2026-12-06 (backup antes: ~/Documentos/projetos/amanda/backups/)
 - D-013 Abertura da 5.1 sem repetir os resultados ruins — 2026-12-03 (conferido com a IA de verdade em quatro casos fictícios da régua)
 - D-012 Visual interno: blocos resumidos na conversa, ações secundárias no ⋯, aviso de bloco curto discreto, texto alinhado à esquerda em 16px, nada abaixo de 12px, títulos em caixa normal, esqueleto com tempo enquanto a IA escreve e, com a janela estreita, a troca de seção num botão — 2026-12-03
 - D-011 Aprender mais: texto reescrito por ela vem antes dos likes nos exemplos; ao copiar a seção, um clique aprova os blocos sem avaliação — 2026-12-03
