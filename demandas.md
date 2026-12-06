@@ -10,7 +10,10 @@ Fora do objetivo, por decisão dele: a proteção de dados (D-001) e os demais i
 
 ## Em andamento
 
-—
+- D-014 Aprendizado sem aprovação e visível — branch `d014-aprendizado-visivel`
+  - Feito: regra tirada da correção já nasce em uso (sem aprovar; as 9 paradas viram em uso pela migração 0014); na seção, a gestora vê o que foi aprendido na semana e pode corrigir ou parar de usar; "Não gostei" exige motivo ou comentário; cada resposta da IA mostra o que ela usou (regras, reforços, textos aprovados, correções). Suíte 161 OK; tela conferida a 1440px.
+  - Próximo passo: Paulo aprovar o deploy (a migração 0014 muda o estado das 9 regras em produção; fazer backup antes) e o merge do PR.
+  - Critérios: CA1 correção vira regra em uso e aparece na seção; CA2 Não gostei sem motivo nem comentário é recusado; CA3 resposta mostra o que a IA usou.
 
 ## Fila (em ordem)
 - D-001 LGPD: formalizar retenção, backup e registro de quem acessa o quê (dados de saúde) (antigo: Próximas etapas)
@@ -38,6 +41,7 @@ Fora do objetivo, por decisão dele: a proteção de dados (D-001) e os demais i
 - D-000 Adoção do kit — PR #2 — 2026-11-27 (mergeado com CI vermelho por falta de proteção de branch; corrigido em B-001)
 
 ## Decisões
+- 2026-12-06 Paulo: há e haverá uma gestora só; toda correção dela vale como aprendizado na hora, sem aprovação em Avaliações. A regra de ligação entre frases já estava no BASE e nos reforços: não mudou.
 - 2026-12-03 Visual (D-012): a usuária recusou o layout de meia tela (sem menus laterais e opções escondidas); ficou só o botão de trocar de seção quando a janela fica estreita (até 1250px).
 - 2026-12-03 Conferência continua no gpt-6-luna (D-008): terra e sol empataram com ele nos testes; reavaliar com a régua se a conferência começar a deixar passar erros.
 - 2026-12-03 Paulo: resolver, nesta ordem, aprendizado (D-006), conferência de fontes e números (D-007), modelo da conferência (D-008), medição de qualidade e registro das chamadas (D-009) e checagem final ao copiar (D-010). A proteção de dados fica fora por ora. O Claude opera o Render pelo conector (variáveis e deploy).

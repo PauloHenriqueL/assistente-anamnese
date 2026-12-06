@@ -150,7 +150,6 @@ code { background: var(--cream-2); padding: 1px 5px; border-radius: var(--raio);
   text-align: center; text-decoration: none;
 }
 .item-menu { position: relative; }
-.selo-menu { position: absolute; top: 4px; right: 6px; }
 .item-menu:hover { background: var(--sand-2); color: var(--ink); text-decoration: none; }
 .item-menu[aria-current='page'] { background: var(--marrs-50); color: var(--marrs-deep); }
 
@@ -573,3 +572,9 @@ dialog[open] { animation: abrir-modal .18s ease-out; }
   .ficha:has(.barra-secao) .ficha-lateral { display: none; }
   .barra-secao { display: flex; }
 }
+
+/* D-014: o que a IA usou do que os gestores ensinaram, e as regras para decidir na própria seção. */
+.aprendido { font-size: .8em; margin-top: 4px; color: var(--muted, inherit); }
+.aprendido summary { cursor: pointer; }
+.aprendido ul { margin: 4px 0 0; padding-left: 18px; }
+.regras-da-secao { margin-bottom: 16px; }

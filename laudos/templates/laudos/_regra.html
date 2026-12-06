@@ -1,5 +1,6 @@
 <form method="post" action="{% url 'regra' regra.id %}" class="regra">
   {% csrf_token %}
+  {% if voltar %}<input type="hidden" name="voltar" value="{{ voltar }}">{% endif %}
   <textarea name="texto" rows="2" required aria-label="Texto da regra">{{ regra.texto }}</textarea>
   {% if regra.justificativa %}<p class="apagado">{{ regra.justificativa }}</p>{% endif %}
   <div class="regra-acoes">

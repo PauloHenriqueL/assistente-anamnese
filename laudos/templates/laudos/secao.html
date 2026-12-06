@@ -27,6 +27,19 @@
         Esta seção usa como base {{ faltando|join:", " }}, que ainda não foi escrita. Você pode seguir, mas a IA terá menos material.</p>
     {% endif %}
 
+    {% if regras_recentes %}
+      <section class="cartao regras-da-secao" id="regras-novas">
+        <div class="cartao-cabecalho">
+          <span class="icone">{% include 'laudos/componentes/icone.html' with nome='info' %}</span>
+          <h2>A IA aprendeu com as suas correções</h2>
+        </div>
+        <p class="cartao-texto discreto">Estas regras saíram das suas edições e dos seus comentários desta semana e já valem nos próximos textos. Se a IA entendeu errado, corrija o texto ou pare de usar.</p>
+        {% for regra in regras_recentes %}
+          {% include "laudos/_regra.html" with usar="Salvar" descartar="Parar de usar" principal=False voltar=request.get_full_path %}
+        {% endfor %}
+      </section>
+    {% endif %}
+
     <div class="laudo" data-laudo="{{ laudo.id }}" data-url-mensagem="{% url 'mensagem' laudo.id secao.chave %}"
          data-url-andamento="{% url 'andamento' laudo.id secao.chave %}"{% if pendente %} data-pendente="1"{% endif %}>
       <section class="cartao conversa">
@@ -47,6 +60,12 @@
               {% else %}
                 {% if m.texto %}<p class="fala">{{ m.texto|linebreaksbr }}</p>{% endif %}
                 {% if m.papel == 'ia' and m.modelo %}<p class="apagado modelo-usado">Escrito com {{ m.modelo }}</p>{% endif %}
+                {% with a=m.aprendido %}{% if a.regras or a.reforcos or a.aprovados or a.correcoes %}
+                  <details class="aprendido">
+                    <summary>Usou o que vocês ensinaram: {% if a.regras %}{{ a.regras|length }} regra{{ a.regras|length|pluralize }}, {% endif %}{{ a.aprovados }} texto{{ a.aprovados|pluralize }} aprovado{{ a.aprovados|pluralize }} e {{ a.correcoes }} correç{{ a.correcoes|pluralize:"ão,ões" }}</summary>
+                    {% if a.regras or a.reforcos %}<ul>{% for r in a.regras %}<li>{{ r }}</li>{% endfor %}{% for r in a.reforcos %}<li>{{ r }}</li>{% endfor %}</ul>{% endif %}
+                  </details>
+                {% endif %}{% endwith %}
                 {% for versao in m.versoes.all %}
                   <a class="resumo-bloco" href="#p{{ versao.paragrafo_id }}">
                     <span class="distintivo marca">{{ versao.paragrafo.rotulo }}</span>
@@ -131,13 +150,13 @@
         {% endfor %}
       </div>
       <label class="campo">
-        <span class="rotulo">Comentário, se quiser</span>
+        <span class="rotulo">Comentário</span>
         <textarea name="comentario" rows="3"></textarea>
-        <span class="apagado">Com o comentário, a IA propõe uma regra para você aprovar em Avaliações.</span>
+        <span class="apagado">Marque ao menos um motivo ou escreva o que quer diferente: é com isso que a IA aprende. Com o comentário, ela tira uma regra que já vale nos próximos textos.</span>
       </label>
       <div class="acoes">
         <button value="cancelar" class="botao fantasma">Cancelar</button>
-        <button value="ok" class="botao primario">Salvar</button>
+        <button value="ok" class="botao primario" disabled>Salvar</button>
       </div>
     </div>
   </form>
@@ -149,7 +168,7 @@
     <header><h3>Editar bloco</h3></header>
     <div class="modal-corpo">
       {# Só a edição de gestor avalia: vira bom exemplo e pede os motivos do que estava ruim. #}
-      <p class="nota">{% include 'laudos/componentes/icone.html' with nome='info' tamanho=15 %}<span>A sua edição vira uma nova versão e não é alterada pela IA{% if pode_avaliar %}. Ela passa a ser um bom exemplo para a IA, que também procura na mudança uma regra para você aprovar em Avaliações{% endif %}.</span></p>
+      <p class="nota">{% include 'laudos/componentes/icone.html' with nome='info' tamanho=15 %}<span>A sua edição vira uma nova versão e não é alterada pela IA{% if pode_avaliar %}. Ela passa a ser um bom exemplo para a IA, que também tira da mudança uma regra que já vale nos próximos textos{% endif %}.</span></p>
       <textarea name="texto" rows="12"></textarea>
       {% if pode_avaliar %}
       <fieldset class="motivos-anteriores">

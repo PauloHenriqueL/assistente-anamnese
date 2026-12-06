@@ -2,9 +2,9 @@
 
 Cada "Não gostei" de gestor num texto da IA que traga um comentário ou uma edição
 é mostrado a uma chamada de IA, que devolve a preferência de escrita por trás da
-correção, ou nada. A regra nasce como proposta: só entra no prompt depois que um
-gestor aprova na tela de Avaliações, onde também pode corrigir o texto, mudar o
-alcance ou descartar. Os reforços de `exemplos.py` continuam como estavam: contam
+correção, ou nada. A regra já nasce em uso: a gestora não precisa aprovar nada.
+Ela vê o que foi aprendido na própria seção e em Avaliações, onde pode corrigir o
+texto, mudar o alcance ou parar de usar. Os reforços de `exemplos.py` continuam como estavam: contam
 os motivos marcados em todo "Não gostei", inclusive nos que viraram regra.
 """
 
@@ -114,6 +114,7 @@ def analisar(avaliacao):
             regra = RegraAprendida.objects.create(
                 secao=paragrafo.secao, tema=paragrafo.tema, alcance=proposta.alcance,
                 texto=texto, justificativa=proposta.justificativa.strip(), origem=avaliacao,
+                estado=RegraAprendida.ATIVA,
             )
     avaliacao.analisada_em = timezone.now()
     avaliacao.save(update_fields=["analisada_em"])
@@ -147,23 +148,27 @@ def agendar():
         _tentar()
 
 
-def ativas(secao, temas_presentes=None):
-    """Linhas de prompt das regras em uso que valem para a seção: as do laudo todo, as da seção e as dos blocos presentes."""
+def em_uso(secao, temas_presentes=None):
+    """Regras em uso que valem para a seção: as do laudo todo, as da seção e as dos blocos presentes."""
     do_tema = Q(alcance=RegraAprendida.TEMA, secao=secao.chave)
     if temas_presentes:
         do_tema &= Q(tema__in=temas_presentes)
-    regras = RegraAprendida.objects.filter(
+    return list(RegraAprendida.objects.filter(
         Q(alcance=RegraAprendida.LAUDO) | Q(alcance=RegraAprendida.SECAO, secao=secao.chave) | do_tema,
         estado=RegraAprendida.ATIVA,
-    )[:MAXIMO_NO_PROMPT]
+    )[:MAXIMO_NO_PROMPT])
+
+
+def linhas_do_prompt(regras):
     return "\n".join(
         f"- Nos blocos de {r.rotulo_do_tema}: {r.texto}" if r.alcance == RegraAprendida.TEMA else f"- {r.texto}"
         for r in regras
     )
 
 
-def contexto(request):
-    """Para o menu: quantas regras esperam a revisão de um gestor."""
-    if not papeis.eh_gestor(request.user):
-        return {}
-    return {"regras_para_revisar": RegraAprendida.objects.filter(estado=RegraAprendida.PROPOSTA).count()}
+def recentes(secao):
+    """Regras aprendidas na última semana que valem para a seção, para a gestora ver o que a IA aprendeu com ela."""
+    return RegraAprendida.objects.filter(
+        Q(alcance=RegraAprendida.LAUDO) | Q(secao=secao.chave),
+        estado=RegraAprendida.ATIVA, criado_em__gte=timezone.now() - JANELA_DE_RETOMADA,
+    )

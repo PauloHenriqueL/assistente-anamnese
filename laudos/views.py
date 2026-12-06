@@ -6,9 +6,11 @@ from django.db.models import Avg, Count, Q, Sum
 from django.db.models.functions import TruncMonth
 from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
-from . import conferencia, exemplos, gemini, papeis, secoes, servico
+from . import aprendizado, conferencia, exemplos, gemini, papeis, secoes, servico
 from .extracao import ArquivoInvalido, texto_do_arquivo
 from .models import Avaliacao, ChamadaIA, Exemplo, Laudo, Paragrafo, RegraAprendida, Versao
 
@@ -150,6 +152,7 @@ def secao(request, laudo_id, chave):
             "temas_do_meio": [(p.id, p.rotulo) for p, _ in paragrafos if p.tema not in fixos] if s.ordem_livre else [],
             "pendencias": laudo.pendencias(s.chave),
             "sem_avaliacao": len(laudo.sem_avaliacao(s.chave)) if papeis.eh_gestor(request.user) else 0,
+            "regras_recentes": aprendizado.recentes(s) if papeis.eh_gestor(request.user) else (),
             **_permissoes(request, laudo),
         },
     )
@@ -231,7 +234,10 @@ def avaliar(request, versao_id):
     if tipo not in (Avaliacao.LIKE, Avaliacao.DESLIKE):
         return JsonResponse({"ok": False, "erro": "Tipo de avaliação inválido."}, status=400)
     motivos = _motivos(dados) if tipo == Avaliacao.DESLIKE else []
-    servico.avaliar_versao(versao, tipo, motivos, dados.get("comentario", "").strip(), autor=request.user)
+    comentario = dados.get("comentario", "").strip()
+    if tipo == Avaliacao.DESLIKE and not motivos and not comentario:
+        return JsonResponse({"ok": False, "erro": "Marque um motivo ou escreva o que quer diferente."}, status=400)
+    servico.avaliar_versao(versao, tipo, motivos, comentario, autor=request.user)
     return JsonResponse({"ok": True})
 
 
@@ -318,7 +324,6 @@ def estatisticas(request):
             ],
             "reforcos": [(titulo, texto) for titulo, texto in reforcos if texto],
             "edicoes_por_mes": exemplos.edicoes_por_mes(request.user),
-            "regras_propostas": RegraAprendida.objects.filter(estado=RegraAprendida.PROPOSTA),
             "regras_ativas": RegraAprendida.objects.filter(estado=RegraAprendida.ATIVA),
             "uso_da_ia": _uso_da_ia(),
         },
@@ -347,6 +352,10 @@ def regra(request, regra_id):
     if not papeis.eh_gestor(request.user):
         raise Http404("Só gestores decidem as regras.")
     aprendida = get_object_or_404(RegraAprendida, id=regra_id)
+    # Decidida dentro da seção, a tela volta para a seção; senão, para Avaliações.
+    voltar = request.POST.get("voltar", "")
+    if not url_has_allowed_host_and_scheme(voltar, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
+        voltar = reverse("estatisticas")
     if request.POST.get("acao") == "descartar":
         aprendida.estado = RegraAprendida.DESCARTADA
     else:
@@ -354,7 +363,8 @@ def regra(request, regra_id):
         texto, alcance = conferencia.tirar_aspas(request.POST.get("texto", "")), request.POST.get("alcance")
         if not texto or alcance not in dict(RegraAprendida.ALCANCES):
             messages.error(request, "A regra precisa de um texto e de um alcance.")
-            return redirect("estatisticas")
+            return redirect(voltar)
         aprendida.texto, aprendida.alcance, aprendida.estado = texto, alcance, RegraAprendida.ATIVA
+        messages.success(request, "Regra salva: vale a partir do próximo texto da IA.")
     aprendida.save(update_fields=["texto", "alcance", "estado"])
-    return redirect("estatisticas")
+    return redirect(voltar)

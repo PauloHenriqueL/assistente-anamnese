@@ -110,6 +110,10 @@ class Mensagem(models.Model):
         default=dict, blank=True,
         help_text="Tema que ela mandou inserir pela tela: {tema, titulo, depois_de}. A IA escreve só esse bloco.",
     )
+    aprendido = models.JSONField(
+        default=dict, blank=True,
+        help_text="Resposta da IA: o que ela recebeu do que os gestores ensinaram (regras, reforços, quantos exemplos).",
+    )
     criado_em = models.DateTimeField(auto_now_add=True)
 
     class Meta:
