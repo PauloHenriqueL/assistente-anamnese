@@ -7,5 +7,5 @@ def usar_propostas(apps, schema_editor):
 
 
 class Migration(migrations.Migration):
-    dependencies = [("laudos", "0013_aprendido_na_resposta")]
-    operations = [migrations.RunPython(usar_propostas, migrations.RunPython.noop)]
+    dependencies = (("laudos", "0013_aprendido_na_resposta"),)
+    operations = (migrations.RunPython(usar_propostas, migrations.RunPython.noop),)

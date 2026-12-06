@@ -5,14 +5,14 @@ from django.db import migrations, models
 
 class Migration(migrations.Migration):
 
-    dependencies = [
+    dependencies = (
         ('laudos', '0012_registro_das_chamadas'),
-    ]
+    )
 
-    operations = [
+    operations = (
         migrations.AddField(
             model_name='mensagem',
             name='aprendido',
             field=models.JSONField(blank=True, default=dict, help_text='Resposta da IA: o que ela recebeu do que os gestores ensinaram (regras, reforços, quantos exemplos).'),
         ),
-    ]
+    )
