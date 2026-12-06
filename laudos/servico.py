@@ -356,15 +356,28 @@ def preparar(
     tipos_presentes = None if do_zero else (
         sorted({p.tema for p in laudo.paragrafos.filter(ativo=True, secao=secao.chave)} | ({tema_novo} - {None})) or None
     )
+    regras = aprendizado.em_uso(secao, tipos_presentes)
+    pares = exemplos.pares(padrao, secao.chave, tipos_presentes, caso["faixa"], laudo=laudo, config=config)
+    reforcos = exemplos.reforcos(padrao, secao.chave)
+    correcoes = (
+        exemplos.correcoes(padrao, secao.chave, tipos_presentes, laudo=laudo, maximo=config.correcoes)
+        if config.correcoes else ()
+    )
     sistema = prompt.instrucao_sistema(
         secao,
         exemplos.estilo(secao.chave, caso, candidatos_estilo),
-        exemplos.pares(padrao, secao.chave, tipos_presentes, caso["faixa"], laudo=laudo, config=config),
-        "\n".join(filter(None, [aprendizado.ativas(secao, tipos_presentes), exemplos.reforcos(padrao, secao.chave)])),
-        exemplos.correcoes(padrao, secao.chave, tipos_presentes, laudo=laudo, maximo=config.correcoes)
-        if config.correcoes else (),
+        pares,
+        "\n".join(filter(None, [aprendizado.linhas_do_prompt(regras), reforcos])),
+        correcoes,
     )
-    return sistema, _conteudo(laudo, secao, texto_usuaria, mensagem_id, do_zero)
+    # O que a IA recebeu do que os gestores ensinaram, para a tela mostrar junto do texto.
+    aprendido = {
+        "regras": [r.texto for r in regras],
+        "reforcos": [linha.removeprefix("- ") for linha in reforcos.splitlines()],
+        "aprovados": len(pares),
+        "correcoes": len(correcoes),
+    }
+    return sistema, _conteudo(laudo, secao, texto_usuaria, mensagem_id, do_zero), aprendido
 
 
 def _existentes_por_tema(laudo, secao, do_zero):
@@ -433,7 +446,7 @@ def responder(mensagem_usuaria):
     insercao = mensagem_usuaria.insercao or None
     try:
         texto = _pedido_insercao(secao, insercao, mensagem_usuaria.texto) if insercao else mensagem_usuaria.texto
-        sistema, conteudo = preparar(
+        sistema, conteudo, aprendido = preparar(
             laudo, secao, texto, mensagem_usuaria.id, tema_novo=insercao["tema"] if insercao else None
         )
         resposta, avisos = executar(laudo, secao, sistema, conteudo, escolha=escolha, insercao=insercao)
@@ -445,7 +458,7 @@ def responder(mensagem_usuaria):
                 return None
             mensagem_ia = Mensagem.objects.create(
                 laudo=laudo, secao=secao.chave, papel=Mensagem.IA, texto=resposta.mensagem.strip(),
-                modelo=_rotulo_escolha(mensagem_usuaria),
+                modelo=_rotulo_escolha(mensagem_usuaria), aprendido=aprendido,
             )
             if insercao:
                 avisos = _criar_inserido(laudo, secao, resposta, avisos, insercao)

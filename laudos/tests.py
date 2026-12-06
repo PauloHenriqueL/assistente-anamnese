@@ -1230,9 +1230,9 @@ class AprendizadoTestes(TestCase):
 
     def test_preparar_usa_a_configuracao_escolhida(self):
         self._corrigido(self.outro, "sono", palavras("a"), palavras("b"))
-        padrao, _ = servico.preparar(self.laudo, secoes.ANAMNESE, "Escreva.", do_zero=True)
+        padrao, *_ = servico.preparar(self.laudo, secoes.ANAMNESE, "Escreva.", do_zero=True)
         self.assertNotIn("Correções que ela fez", padrao)
-        com, _ = servico.preparar(self.laudo, secoes.ANAMNESE, "Escreva.", do_zero=True, config="C")
+        com, *_ = servico.preparar(self.laudo, secoes.ANAMNESE, "Escreva.", do_zero=True, config="C")
         self.assertIn("Correções que ela fez", com)
         self.assertIn(palavras("b"), com)
 
@@ -1621,22 +1621,21 @@ class RegrasAprendidasTestes(TestCase):
         regra, deslike = RegraAprendida.objects.get(), Avaliacao.objects.get(tipo="deslike")
         self.assertEqual(
             (regra.estado, regra.secao, regra.tema, regra.alcance, regra.texto, regra.origem),
-            ("proposta", "4.2", "sono", "laudo", "Prefira a mãe a genitora.", deslike),
+            ("ativa", "4.2", "sono", "laudo", "Prefira a mãe a genitora.", deslike),
         )
         self.assertIsNotNone(deslike.analisada_em)
         recebido = propor.call_args.args[1]
         for trecho in (palavras("ia"), palavras("dela"), "Rebuscado", "prefiro palavras simples", "Tipo de bloco: Sono"):
             self.assertIn(trecho, recebido)
-        # Aparece para a gestora revisar, com o contador no menu, e ainda não vale.
+        # D-014: já vale no próximo texto, sem ela aprovar, e aparece em Avaliações para corrigir se quiser.
         tela = self.client.get("/estatisticas/")
         self.assertContains(tela, "Prefira a mãe a genitora.")
         self.assertContains(tela, "Ela trocou a palavra rebuscada.")
-        self.assertEqual(tela.context["regras_para_revisar"], 1)
-        self.assertNotIn("Prefira a mãe", self._prompt())
+        self.assertIn("- Prefira a mãe a genitora.", self._prompt())
 
     def test_D006_CA1_nao_gostei_com_comentario_tambem_ensina(self):
         propor = self._enviar("avaliar", {"tipo": "deslike", "motivos": ["curto"], "comentario": "sempre diga quem informou"})
-        self.assertEqual(RegraAprendida.objects.get().estado, "proposta")
+        self.assertEqual(RegraAprendida.objects.get().estado, "ativa")
         for trecho in ("Ela não reescreveu.", "Ficou curto", "sempre diga quem informou"):
             self.assertIn(trecho, propor.call_args.args[1])
 
@@ -1739,14 +1738,72 @@ class RegrasAprendidasTestes(TestCase):
 
     def test_D006_CA4_analista_nao_ve_nem_decide_regras(self):
         regra = RegraAprendida.objects.create(secao="4.2", tema="sono", texto="Regra da gestora")
-        self.assertEqual(self.client.get("/").context["regras_para_revisar"], 1)
         self.client.force_login(self.analista)
         self.assertRedirects(self.client.get("/estatisticas/"), "/")
-        self.assertNotIn("regras_para_revisar", self.client.get("/").context)
         r = self.client.post(f"/regras/{regra.id}/", {"acao": "usar", "texto": "invasão", "alcance": "laudo"})
         self.assertEqual(r.status_code, 404)
         regra.refresh_from_db()
         self.assertEqual((regra.estado, regra.texto), ("proposta", "Regra da gestora"))
+
+
+class AprendizadoVisivelTestes(TestCase):
+    """D-014: a gestora decide a regra sem sair da seção, todo Não gostei ensina e a resposta mostra o que a IA usou."""
+
+    def setUp(self):
+        self.gestora = usuaria("amanda")
+        self.analista = usuaria("bia", gestor=False, gestor_dela=self.gestora)
+        self.laudo = Laudo.objects.create(dono=self.gestora, paciente="Ana", anamnese="Sono: insônia.")
+        self.versao = Paragrafo.objects.create(laudo=self.laudo, tema="sono").versoes.create(
+            numero=1, texto=palavras("ia"), origem=Versao.GERACAO
+        )
+        self.url = f"/laudos/{self.laudo.id}/secao/4.2/"
+        self.client.force_login(self.gestora)
+
+    def test_D014_CA1_correcao_vira_regra_em_uso_mostrada_na_secao(self):
+        with mock.patch.object(gemini, "propor_regra", return_value=gemini.RegraProposta(
+            regra="Junte os fatos do sono.", justificativa="Ela juntou frases.", alcance="secao",
+        )), self.captureOnCommitCallbacks(execute=True):
+            self.client.post(f"/versoes/{self.versao.id}/avaliar/", {"tipo": "deslike", "comentario": "frases soltas"}, content_type="application/json")
+        regra = RegraAprendida.objects.get()
+        self.assertEqual(regra.estado, "ativa")  # sem aprovação: a gestora é uma só
+        self.assertIn("- Junte os fatos do sono.", servico.preparar(self.laudo, secoes.ANAMNESE, "Escreva.", do_zero=True)[0])
+        RegraAprendida.objects.create(secao="6", tema="escola", alcance="secao", texto="Regra de outra seção.", estado="ativa")
+        tela = self.client.get(self.url)
+        self.assertContains(tela, "A IA aprendeu com as suas correções")
+        self.assertContains(tela, "Junte os fatos do sono.")
+        self.assertNotContains(tela, "Regra de outra seção.")
+        # Se a IA entendeu errado, ela para de usar ali mesmo e volta para a seção.
+        r = self.client.post(f"/regras/{regra.id}/", {"acao": "descartar", "voltar": self.url})
+        self.assertRedirects(r, self.url)
+        self.assertNotContains(self.client.get(self.url), "Junte os fatos do sono.")
+        # Endereço de fora não serve de volta: cai em Avaliações.
+        r = self.client.post(f"/regras/{regra.id}/", {"acao": "descartar", "voltar": "https://exemplo.com/"})
+        self.assertRedirects(r, "/estatisticas/")
+
+    def test_D014_CA1_analista_nao_ve_as_regras_na_secao(self):
+        RegraAprendida.objects.create(secao="4.2", tema="sono", alcance="laudo", texto="Regra da gestora", estado="ativa")
+        laudo = Laudo.objects.create(dono=self.analista, paciente="Bia", anamnese="notas")
+        self.client.force_login(self.analista)
+        self.assertNotContains(self.client.get(f"/laudos/{laudo.id}/secao/4.2/"), "Regra da gestora")
+
+    def test_D014_CA2_nao_gostei_sem_motivo_nem_comentario_e_recusado(self):
+        r = self.client.post(f"/versoes/{self.versao.id}/avaliar/", {"tipo": "deslike"}, content_type="application/json")
+        self.assertEqual(r.status_code, 400)
+        self.assertIn("motivo", r.json()["erro"])
+        self.assertFalse(Avaliacao.objects.exists())
+        for dados in ({"motivos": ["curto"]}, {"comentario": "quero mais ligação"}):
+            r = self.client.post(f"/versoes/{self.versao.id}/avaliar/", {"tipo": "deslike", **dados}, content_type="application/json")
+            self.assertEqual(r.status_code, 200)
+
+    def test_D014_CA3_resposta_mostra_o_que_a_ia_usou(self):
+        RegraAprendida.objects.create(secao="4.2", tema="sono", alcance="laudo", texto="Escreva a mãe.", estado="ativa")
+        with mock.patch.object(gemini, "gerar", return_value=resposta(par("novo", "sono"))), \
+             mock.patch.object(gemini, "verificar", return_value=verificacao()):
+            msg = servico.processar_mensagem(self.laudo, "refaça")
+        self.assertEqual(msg.aprendido["regras"], ["Escreva a mãe."])
+        tela = self.client.get(self.url)
+        self.assertContains(tela, "Usou o que vocês ensinaram: 1 regra,")
+        self.assertContains(tela, "<li>Escreva a mãe.</li>", html=True)
 
 
 class FontesENumerosTestes(TestCase):

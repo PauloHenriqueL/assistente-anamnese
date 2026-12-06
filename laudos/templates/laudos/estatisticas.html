@@ -6,19 +6,15 @@
   <div class="cartao-cabecalho">
     <span class="icone">{% include 'laudos/componentes/icone.html' with nome='marca' %}</span>
     <h2>O que a IA aprendeu com as suas correções</h2>
-    {% if regras_propostas %}<span class="contador-pill">{{ regras_propostas|length }} para revisar</span>{% endif %}
   </div>
-  <p class="cartao-texto discreto">Quando você edita um texto da IA ou comenta um Não gostei, a IA propõe aqui uma regra de escrita. Ela só passa a valer nos próximos textos depois que você aprova, e você pode corrigir a regra antes. Cada texto recebe as 20 regras mais novas que valem para a seção dele.</p>
-  {% for regra in regras_propostas %}
-    {% include "laudos/_regra.html" with usar="Usar esta regra" descartar="Descartar" principal=True %}
-  {% endfor %}
+  <p class="cartao-texto discreto">Quando você edita um texto da IA ou comenta um Não gostei, a IA tira daí uma regra de escrita, que já vale nos próximos textos. Aqui você pode corrigir a regra ou parar de usar. Cada texto recebe as 20 regras mais novas que valem para a seção dele.</p>
   {% if regras_ativas %}
     <h3 class="subtitulo-lista">Em uso nos próximos textos</h3>
     {% for regra in regras_ativas %}
       {% include "laudos/_regra.html" with usar="Salvar" descartar="Parar de usar" principal=False %}
     {% endfor %}
   {% endif %}
-  {% if not regras_propostas and not regras_ativas %}
+  {% if not regras_ativas %}
     <div class="estado-vazio"><span class="marca-agua">{% include 'laudos/componentes/icone.html' with nome='vazio' tamanho=24 %}</span><h2>Nenhuma regra ainda</h2><p>A primeira aparece aqui depois da sua próxima edição ou do seu próximo Não gostei com comentário.</p></div>
   {% else %}
     <div style="height:8px"></div>

@@ -229,6 +229,17 @@
   const dialogoDeslike = document.getElementById("dialogo-deslike");
   const dialogoEditar = document.getElementById("dialogo-editar");
 
+  // "Não gostei" sem motivo nem comentário não ensina nada à IA: o Salvar só libera com um dos dois.
+  if (dialogoDeslike) {
+    const form = dialogoDeslike.querySelector("form");
+    const salvar = form.querySelector("button[value=ok]");
+    const conferir = () => {
+      salvar.disabled = !form.querySelector("[name=motivo]:checked") && !form.comentario.value.trim();
+    };
+    form.addEventListener("input", conferir);
+    form.addEventListener("reset", () => setTimeout(conferir));
+  }
+
   function abrir(dialogo) {
     return new Promise((resolver) => {
       dialogo.addEventListener("close", () => resolver(dialogo.returnValue), { once: true });

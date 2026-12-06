@@ -58,7 +58,7 @@ class Command(BaseCommand):
                     self.stdout.write(f"Config {nome}, laudo {obj.id}, rodada {rodada}: gerando a seção {s.chave}...")
                     self.stdout.flush()
                     inicio = time.monotonic()
-                    sistema, conteudo = servico.preparar(
+                    sistema, conteudo, _ = servico.preparar(
                         obj, s, s.pedido_inicial, do_zero=True, candidatos_estilo=candidatos, config=nome
                     )
                     try:
