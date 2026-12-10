@@ -152,7 +152,7 @@ def _semelhancas(laudo, candidatos):
     e a escolha segue como antes; a falha fica registrada em ChamadaIA.
     """
     modelo = gemini.modelo_de_semelhanca()
-    sem_vetor = [ex for ex in candidatos if ex.vetor_modelo != modelo]
+    sem_vetor = [ex for ex in candidatos if ex.vetor_modelo != modelo or len(ex.vetor or ()) != gemini.DIMENSOES]
     try:
         caso, *novos = gemini.embutir([laudo.anamnese[:LIMITE_ANOTACOES]] + [ex.trecho_origem for ex in sem_vetor], laudo.id)
     except gemini.ErroGemini:

@@ -290,8 +290,9 @@ def contradicoes(sistema, conteudo, laudo_id=None):
 
 # Vetores menores que o padrão do modelo: bastam para comparar trechos e pesam menos no banco.
 DIMENSOES = 512
-# Textos por pedido de vetores.
 LOTE = 100
+# Vetores respondem em segundos: um travamento não pode segurar a geração da seção.
+PRAZO_VETORES = 30.0
 
 
 def modelo_de_semelhanca():
@@ -301,7 +302,7 @@ def modelo_de_semelhanca():
 def _embutir_openai(textos):
     from openai import OpenAI
 
-    cliente = OpenAI(api_key=settings.OPENAI_API_KEY, timeout=float(settings.IA_TIMEOUT))
+    cliente = OpenAI(api_key=settings.OPENAI_API_KEY, timeout=PRAZO_VETORES, max_retries=0)
     resposta = cliente.embeddings.create(model=modelo_de_semelhanca(), input=textos, dimensions=DIMENSOES)
     return [d.embedding for d in resposta.data], resposta.usage.prompt_tokens
 
@@ -310,7 +311,8 @@ def _embutir_gemini(textos):
     from google import genai
     from google.genai import types
 
-    resposta = genai.Client(api_key=settings.GEMINI_API_KEY).models.embed_content(
+    cliente = genai.Client(api_key=settings.GEMINI_API_KEY, http_options=types.HttpOptions(timeout=int(PRAZO_VETORES * 1000)))
+    resposta = cliente.models.embed_content(
         model=modelo_de_semelhanca(), contents=textos, config=types.EmbedContentConfig(output_dimensionality=DIMENSOES)
     )
     return [e.values for e in resposta.embeddings], 0

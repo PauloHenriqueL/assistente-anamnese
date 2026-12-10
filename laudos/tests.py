@@ -2009,6 +2009,9 @@ class SemelhancaTestes(TestCase):
     def setUp(self):
         self.dona = usuaria()
         self.laudo = Laudo.objects.create(dono=self.dona, paciente="Ana", anamnese="Queixa: dificuldade na escola.")
+        dimensoes = mock.patch.object(gemini, "DIMENSOES", 3)  # o tamanho dos vetores de _vetor_por_assunto
+        dimensoes.start()
+        self.addCleanup(dimensoes.stop)
 
     def _par(self, trecho, texto, minutos=0, editado=False):
         versao = None
@@ -2040,6 +2043,14 @@ class SemelhancaTestes(TestCase):
         self.assertEqual(len(embutir.call_args_list[0].args[0]), 2)
         self.assertEqual(embutir.call_args_list[1].args[0], [self.laudo.anamnese])
         self.assertEqual(Exemplo.objects.get().vetor_modelo, "text-embedding-3-small")
+
+    def test_D003_vetor_de_outro_tamanho_e_calculado_de_novo(self):
+        self._par("notas baixas na escola", "escola")
+        Exemplo.objects.update(vetor=[1.0] * 7, vetor_modelo="text-embedding-3-small")
+        with mock.patch.object(gemini, "embutir", side_effect=_vetor_por_assunto) as embutir:
+            self._textos()
+        self.assertEqual(len(embutir.call_args.args[0]), 2)
+        self.assertEqual(len(Exemplo.objects.get().vetor), 3)
 
     def test_D003_falha_da_ia_de_vetores_mantem_a_ordem_atual(self):
         self._par("acorda de madrugada, sono agitado", "recente sobre sono")
