@@ -25,6 +25,7 @@ Fora do objetivo, por decisão dele: a proteção de dados (D-001) e os demais i
 
 ## Feito
 - D-014 Aprendizado sem aprovação e visível: regra da correção já vale, a seção mostra o que a IA aprendeu, Não gostei pede motivo, a resposta mostra o que a IA usou — PR #12 — 2026-12-06 (backup antes: ~/Documentos/projetos/amanda/backups/)
+- D-014 Aprender com o histórico: 40 regras propostas das edições antigas e comparação A/C/D — 2026-12-10
 - D-013 Abertura da 5.1 sem repetir os resultados ruins — 2026-12-03 (conferido com a IA de verdade em quatro casos fictícios da régua)
 - D-012 Visual interno: blocos resumidos na conversa, ações secundárias no ⋯, aviso de bloco curto discreto, texto alinhado à esquerda em 16px, nada abaixo de 12px, títulos em caixa normal, esqueleto com tempo enquanto a IA escreve e, com a janela estreita, a troca de seção num botão — 2026-12-03
 - D-011 Aprender mais: texto reescrito por ela vem antes dos likes nos exemplos; ao copiar a seção, um clique aprova os blocos sem avaliação — 2026-12-03
@@ -39,6 +40,7 @@ Fora do objetivo, por decisão dele: a proteção de dados (D-001) e os demais i
 - D-000 Adoção do kit — PR #2 — 2026-11-27 (mergeado com CI vermelho por falta de proteção de branch; corrigido em B-001)
 
 ## Decisões
+- 2026-12-10 Aprender com o histórico (D-014, sem código): `aprender_regras` analisou os 132 "Não gostei" antigos (130 vinham de edição sem comentário) e propôs 40 regras, que esperam a aprovação dela em Avaliações. `avaliar_geracao` nos laudos 3, 7 e 8 (uma rodada): A 0,153, C 0,138, D 0,156 de semelhança, diferença dentro do ruído; `EXEMPLOS_CONFIG` fica como está. A semelhança por palavras é fraca para medir estilo (ela muda 69% do texto em média): o acompanhamento passa a ser a taxa de edição em `/estatisticas/` (out 52%, nov 47%, dez 51%).
 - 2026-12-06 Paulo: há e haverá uma gestora só; toda correção dela vale como aprendizado na hora, sem aprovação em Avaliações. A regra de ligação entre frases já estava no BASE e nos reforços: não mudou.
 - 2026-12-03 Visual (D-012): a usuária recusou o layout de meia tela (sem menus laterais e opções escondidas); ficou só o botão de trocar de seção quando a janela fica estreita (até 1250px).
 - 2026-12-03 Conferência continua no gpt-6-luna (D-008): terra e sol empataram com ele nos testes; reavaliar com a régua se a conferência começar a deixar passar erros.
