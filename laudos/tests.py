@@ -10,7 +10,7 @@ from django.utils import timezone
 
 from . import aprendizado, conferencia, exemplos, gemini, papeis, prompt, secoes, servico
 from .extracao import ArquivoInvalido, texto_do_arquivo
-from .models import Avaliacao, Exemplo, Laudo, Mensagem, Papel, Paragrafo, RegraAprendida, Versao
+from .models import Avaliacao, ChamadaIA, Exemplo, Laudo, Mensagem, Papel, Paragrafo, RegraAprendida, Versao
 
 class _SemRede:
     def __init__(self, *a, **k):
@@ -1993,3 +1993,80 @@ class AprenderMaisTestes(TestCase):
         self.assertEqual(self.client.post(f"/laudos/{laudo_dela.id}/secao/4.2/aprovar/").status_code, 403)
         self.assertEqual(self.client.post(f"/laudos/{self.laudo.id}/secao/4.2/aprovar/").status_code, 404)
         self.assertIsNone(bloco.avaliacao())
+
+
+def _vetor_por_assunto(textos, laudo_id=None):
+    """IA de vetores simulada: o vetor diz se o texto fala de sono, de escola ou de nenhum dos dois."""
+    return [[float("sono" in t), float("escola" in t), 0.1] for t in textos]
+
+
+@override_settings(IA_PROVEDOR="openai", OPENAI_API_KEY="chave-de-teste")
+class SemelhancaTestes(TestCase):
+    """D-003: os pares de cada tema vêm na ordem da semelhança com as anotações do caso."""
+
+    UM_POR_TEMA = exemplos.Configuracao(por_tema=1, maximo=16, rodizio=False, correcoes=0, semelhanca=True)
+
+    def setUp(self):
+        self.dona = usuaria()
+        self.laudo = Laudo.objects.create(dono=self.dona, paciente="Ana", anamnese="Queixa: dificuldade na escola.")
+
+    def _par(self, trecho, texto, minutos=0, editado=False):
+        versao = None
+        if editado:
+            outro = Laudo.objects.create(dono=self.dona, paciente="Bia", anamnese="n")
+            p = Paragrafo.objects.create(laudo=outro, tema="sono")
+            versao = Versao.objects.create(paragrafo=p, numero=2, texto=texto, origem=Versao.EDICAO, autor=self.dona)
+        ex = Exemplo.objects.create(
+            fonte=Exemplo.LIKE if versao else Exemplo.GEMINI, dono=self.dona, secao="4.2", tema="sono",
+            trecho_origem=trecho, texto=texto, versao=versao,
+        )
+        Exemplo.objects.filter(id=ex.id).update(criado_em=timezone.now() - timedelta(minutes=minutos))
+
+    def _textos(self, config=UM_POR_TEMA):
+        return [p["texto"] for p in exemplos.pares([self.dona], laudo=self.laudo, config=config)]
+
+    def test_D003_par_mais_parecido_com_as_anotacoes_vem_primeiro(self):
+        self._par("acorda de madrugada, sono agitado", "recente sobre sono")
+        self._par("notas baixas na escola", "antigo sobre escola", minutos=60)
+        with mock.patch.object(gemini, "embutir", side_effect=_vetor_por_assunto):
+            self.assertEqual(self._textos(), ["antigo sobre escola"])
+        self.assertEqual(self._textos(exemplos.CONFIGURACOES["A"]), ["recente sobre sono", "antigo sobre escola"])
+
+    def test_D003_vetor_do_exemplo_e_calculado_uma_vez(self):
+        self._par("notas baixas na escola", "escola")
+        with mock.patch.object(gemini, "embutir", side_effect=_vetor_por_assunto) as embutir:
+            self._textos()
+            self._textos()
+        self.assertEqual(len(embutir.call_args_list[0].args[0]), 2)
+        self.assertEqual(embutir.call_args_list[1].args[0], [self.laudo.anamnese])
+        self.assertEqual(Exemplo.objects.get().vetor_modelo, "text-embedding-3-small")
+
+    def test_D003_falha_da_ia_de_vetores_mantem_a_ordem_atual(self):
+        self._par("acorda de madrugada, sono agitado", "recente sobre sono")
+        self._par("notas baixas na escola", "antigo sobre escola", minutos=60)
+        with mock.patch.object(gemini, "embutir", side_effect=gemini.ErroGemini("fora do ar")):
+            self.assertEqual(self._textos(), ["recente sobre sono"])
+
+    def test_D003_texto_reescrito_por_ela_continua_na_frente(self):
+        self._par("notas baixas na escola", "like parecido")
+        self._par("acorda de madrugada, sono agitado", "reescrito por ela", minutos=60, editado=True)
+        with mock.patch.object(gemini, "embutir", side_effect=_vetor_por_assunto):
+            self.assertEqual(self._textos(), ["reescrito por ela"])
+
+    def test_D003_embutir_divide_em_lotes_e_registra_a_chamada(self):
+        lotes = []
+
+        def falso(textos):
+            lotes.append(len(textos))
+            return [[1.0]] * len(textos), 7
+
+        with mock.patch.object(gemini, "_embutir_openai", side_effect=falso):
+            vetores = gemini.embutir(["t"] * 150, self.laudo.id)
+        self.assertEqual((lotes, len(vetores)), ([100, 50], 150))
+        chamada = ChamadaIA.objects.get()
+        self.assertEqual((chamada.etapa, chamada.tokens_entrada, chamada.erro), ("semelhanca", 14, ""))
+
+    def test_D003_falha_ao_embutir_vira_erro_amigavel_e_fica_registrada(self):
+        with mock.patch.object(gemini, "_embutir_openai", side_effect=RuntimeError("caiu")), self.assertRaises(gemini.ErroGemini):
+            gemini.embutir(["t"], self.laudo.id)
+        self.assertEqual(ChamadaIA.objects.get().erro, "RuntimeError")

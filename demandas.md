@@ -10,12 +10,16 @@ Fora do objetivo, por decisão dele: a proteção de dados (D-001) e os demais i
 
 ## Em andamento
 
-—
+### D-003 Pares escolhidos pela semelhança das anotações
+- Branch: d003-pares-por-semelhanca · PR: —
+- Critério de aceite: dado um laudo novo, quando a IA escreve uma seção com a configuração de semelhança, então os pares aprovados de cada tema vêm na ordem da semelhança entre o trecho de origem deles e as anotações do caso (o texto reescrito por ela continua na frente); se o cálculo falhar, vale a ordem atual. Só liga em produção se o `avaliar_geracao` mostrar ganho sobre a configuração atual.
+- Feito: configuração `E` (= `A` com semelhança), vetores guardados em `Exemplo.vetor` (migração 0015, já aplicada em produção: só acrescenta colunas), `gemini.embutir` com registro em ChamadaIA; suíte 167 OK.
+- **Próximo passo:** `avaliar_geracao` A × E nos laudos 3, 7 e 8 (duas rodadas) e decidir se liga.
+- Bloqueio: —
 
 ## Fila (em ordem)
 - D-001 LGPD: formalizar retenção, backup e registro de quem acessa o quê (dados de saúde) (antigo: Próximas etapas)
 - D-002 Contratos de módulos e checagem de ciclos (import-linter) quando os módulos forem definidos
-- D-003 Busca por semelhança com pgvector — só quando houver centenas de pares aprovados (antigo: Próximas etapas)
 - D-005 E2E Playwright no projeto: escolher o framework (o kit prevê Playwright Test em TS) e criar uma IA simulada para rodar sem rede; depois, um E2E por critério de aceite da D-004
 
 ## Bloqueado (precisa do Paulo)

@@ -194,6 +194,10 @@ GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "")
 GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-2.5-pro")
 GEMINI_TEMPERATURA = float(os.environ.get("GEMINI_TEMPERATURA", "0.4"))
 
+# Modelos que transformam texto em vetor, para escolher os exemplos pela semelhança com o caso.
+OPENAI_MODEL_SEMELHANCA = os.environ.get("OPENAI_MODEL_SEMELHANCA", "text-embedding-3-small")
+GEMINI_MODEL_SEMELHANCA = os.environ.get("GEMINI_MODEL_SEMELHANCA", "gemini-embedding-001")
+
 # Anamneses grandes chegam coladas no formulário.
 DATA_UPLOAD_MAX_MEMORY_SIZE = 20 * 1024 * 1024
 

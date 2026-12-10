@@ -288,6 +288,54 @@ def contradicoes(sistema, conteudo, laudo_id=None):
     return chamar(sistema, conteudo, RespostaContradicoes, temperatura=0.0, verificacao=True, etapa="laudo", laudo_id=laudo_id)
 
 
+# Vetores menores que o padrão do modelo: bastam para comparar trechos e pesam menos no banco.
+DIMENSOES = 512
+# Textos por pedido de vetores.
+LOTE = 100
+
+
+def modelo_de_semelhanca():
+    return settings.OPENAI_MODEL_SEMELHANCA if provedor() == "openai" else settings.GEMINI_MODEL_SEMELHANCA
+
+
+def _embutir_openai(textos):
+    from openai import OpenAI
+
+    cliente = OpenAI(api_key=settings.OPENAI_API_KEY, timeout=float(settings.IA_TIMEOUT))
+    resposta = cliente.embeddings.create(model=modelo_de_semelhanca(), input=textos, dimensions=DIMENSOES)
+    return [d.embedding for d in resposta.data], resposta.usage.prompt_tokens
+
+
+def _embutir_gemini(textos):
+    from google import genai
+    from google.genai import types
+
+    resposta = genai.Client(api_key=settings.GEMINI_API_KEY).models.embed_content(
+        model=modelo_de_semelhanca(), contents=textos, config=types.EmbedContentConfig(output_dimensionality=DIMENSOES)
+    )
+    return [e.values for e in resposta.embeddings], 0
+
+
+def embutir(textos, laudo_id=None):
+    """Vetores dos textos, na mesma ordem, para medir semelhança. Sem novas tentativas: quem chama segue sem ela."""
+    falta = _sem_chave()
+    if falta:
+        raise ErroGemini(falta)
+    embutir_lote = _embutir_openai if provedor() == "openai" else _embutir_gemini
+    escolha = (modelo_de_semelhanca(), "")
+    inicio, vetores, entrada = time.monotonic(), [], 0
+    try:
+        for i in range(0, len(textos), LOTE):
+            lote, tokens = embutir_lote(textos[i:i + LOTE])
+            vetores += lote
+            entrada += tokens
+    except Exception as erro:  # os SDKs levantam vários tipos
+        _registrar("semelhanca", "", laudo_id, escolha, False, inicio, entrada, 0, type(erro).__name__)
+        raise ErroGemini("Não foi possível comparar o caso com os exemplos.") from erro
+    _registrar("semelhanca", "", laudo_id, escolha, False, inicio, entrada, 0)
+    return vetores
+
+
 def propor_regra(sistema, conteudo, chave_secao="", laudo_id=None):
     """Lê uma correção dela e devolve a preferência de escrita por trás. Usa o modelo da verificação."""
     return chamar(sistema, conteudo, RegraProposta, temperatura=0.0, verificacao=True, etapa="regra", secao=chave_secao, laudo_id=laudo_id)
