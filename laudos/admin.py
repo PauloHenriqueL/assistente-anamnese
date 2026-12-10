@@ -69,6 +69,7 @@ class AvaliacaoAdmin(admin.ModelAdmin):
 class ExemploAdmin(admin.ModelAdmin):
     list_display = ("tema", "fonte", "dono", "grupo", "ativo", "criado_em")
     list_filter = ("fonte", "tema", "ativo")
+    exclude = ("vetor", "vetor_modelo")
 
 
 @admin.register(RegraAprendida)

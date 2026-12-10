@@ -12,11 +12,13 @@ o que um analista edita ou o que foi avaliado por quem não é gestor fica de fo
 """
 
 import difflib
+import math
 from collections import Counter, defaultdict
 from dataclasses import dataclass
 
 from django.conf import settings
 
+from . import gemini
 from . import perfil as perfis
 from .models import Avaliacao, Exemplo, Paragrafo, Versao
 
@@ -39,6 +41,7 @@ class Configuracao:
     maximo: int
     rodizio: bool
     correcoes: int
+    semelhanca: bool = False
 
 
 # Comparadas com avaliar_geracao --config. "A" é o comportamento original.
@@ -47,7 +50,12 @@ CONFIGURACOES = {
     "B": Configuracao(por_tema=3, maximo=40, rodizio=True, correcoes=0),
     "C": Configuracao(por_tema=3, maximo=40, rodizio=True, correcoes=8),
     "D": Configuracao(por_tema=5, maximo=60, rodizio=True, correcoes=8),
+    # "A" com os pares de cada tema na ordem da semelhança com as anotações do caso.
+    "E": Configuracao(por_tema=2, maximo=16, rodizio=False, correcoes=0, semelhanca=True),
 }
+
+# Começo das anotações que vai para a comparação: cabe no limite de entrada do modelo de vetores.
+LIMITE_ANOTACOES = 20000
 
 
 def configuracao(nome=None):
@@ -107,12 +115,16 @@ def pares(autores, secao="4.2", temas_presentes=None, faixa="", laudo=None, conf
         consulta = consulta.exclude(versao__paragrafo__laudo=laudo)
     if temas_presentes:
         consulta = consulta.filter(tema__in=temas_presentes)
+    if not config.semelhanca:
+        consulta = consulta.defer("vetor")
     candidatos = list(consulta)
+    semelhancas = _semelhancas(laudo, candidatos) if config.semelhanca and laudo is not None and candidatos else {}
     # Texto que ela reescreveu primeiro: mostra exatamente o que ela quer, mais que um Gostei num texto da IA.
-    # Depois, os da mesma faixa etária; dentro de cada grupo, os mais recentes.
+    # Depois, os mais parecidos com as anotações do caso ou, sem essa medida, os da mesma faixa etária;
+    # no empate, os mais recentes.
     candidatos.sort(key=lambda ex: (
         not (ex.versao and ex.versao.origem == Versao.EDICAO),
-        bool(faixa) and (ex.perfil or {}).get("faixa") != faixa,
+        -semelhancas[ex.id] if semelhancas else bool(faixa) and (ex.perfil or {}).get("faixa") != faixa,
     ))
     if config.rodizio:
         fila = defaultdict(list)
@@ -126,6 +138,29 @@ def pares(autores, secao="4.2", temas_presentes=None, faixa="", laudo=None, conf
                 por_tema[ex.tema] += 1
                 ordem.append(ex)
     return [{"tema": ex.tema, "trecho_origem": ex.trecho_origem, "texto": ex.texto} for ex in ordem[: config.maximo]]
+
+
+def _cosseno(a, b):
+    normas = math.hypot(*a) * math.hypot(*b)
+    return sum(x * y for x, y in zip(a, b)) / normas if normas else 0.0
+
+
+def _semelhancas(laudo, candidatos):
+    """{id do exemplo: semelhança entre o trecho de origem dele e as anotações do laudo}.
+
+    O vetor de cada exemplo é calculado uma vez e guardado. Se a IA de vetores falhar, devolve {}
+    e a escolha segue como antes; a falha fica registrada em ChamadaIA.
+    """
+    modelo = gemini.modelo_de_semelhanca()
+    sem_vetor = [ex for ex in candidatos if ex.vetor_modelo != modelo or len(ex.vetor or ()) != gemini.DIMENSOES]
+    try:
+        caso, *novos = gemini.embutir([laudo.anamnese[:LIMITE_ANOTACOES]] + [ex.trecho_origem for ex in sem_vetor], laudo.id)
+    except gemini.ErroGemini:
+        return {}
+    for ex, vetor in zip(sem_vetor, novos):
+        ex.vetor, ex.vetor_modelo = vetor, modelo
+    Exemplo.objects.bulk_update(sem_vetor, ["vetor", "vetor_modelo"])
+    return {ex.id: _cosseno(caso, ex.vetor) for ex in candidatos}
 
 
 def mudou(antes, depois):

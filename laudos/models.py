@@ -216,8 +216,11 @@ class Avaliacao(models.Model):
 class ChamadaIA(models.Model):
     """Uma chamada à IA, para investigar um texto ruim e acompanhar custo e tempo. Não guarda texto do paciente."""
 
-    GERAR, CONFERIR, REGRA, LAUDO = "gerar", "conferir", "regra", "laudo"
-    ETAPAS = ((GERAR, "Escrever ou reescrever"), (CONFERIR, "Conferir"), (REGRA, "Propor regra"), (LAUDO, "Checar o laudo"))
+    GERAR, CONFERIR, REGRA, LAUDO, SEMELHANCA = "gerar", "conferir", "regra", "laudo", "semelhanca"
+    ETAPAS = (
+        (GERAR, "Escrever ou reescrever"), (CONFERIR, "Conferir"), (REGRA, "Propor regra"), (LAUDO, "Checar o laudo"),
+        (SEMELHANCA, "Comparar com o caso"),
+    )
     etapa = models.CharField(max_length=10, choices=ETAPAS)
     laudo = models.ForeignKey(Laudo, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
     secao = models.CharField(max_length=5, blank=True)
@@ -309,4 +312,8 @@ class Exemplo(models.Model):
     posicao = models.PositiveIntegerField(default=0)
     versao = models.OneToOneField(Versao, null=True, blank=True, on_delete=models.SET_NULL, related_name="exemplo")
     ativo = models.BooleanField(default=True)
+    vetor = models.JSONField(
+        null=True, blank=True, help_text="Vetor do trecho de origem, calculado na primeira vez que a semelhança é usada."
+    )
+    vetor_modelo = models.CharField(max_length=60, blank=True, help_text="Modelo que calculou o vetor; outro modelo calcula de novo.")
     criado_em = models.DateTimeField(auto_now_add=True)
