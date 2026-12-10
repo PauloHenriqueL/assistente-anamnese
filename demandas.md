@@ -10,12 +10,7 @@ Fora do objetivo, por decisão dele: a proteção de dados (D-001) e os demais i
 
 ## Em andamento
 
-### D-003 Pares escolhidos pela semelhança das anotações
-- Branch: d003-pares-por-semelhanca · PR: —
-- Critério de aceite: dado um laudo novo, quando a IA escreve uma seção com a configuração de semelhança, então os pares aprovados de cada tema vêm na ordem da semelhança entre o trecho de origem deles e as anotações do caso (o texto reescrito por ela continua na frente); se o cálculo falhar, vale a ordem atual. Só liga em produção se o `avaliar_geracao` mostrar ganho sobre a configuração atual.
-- Feito: configuração `E` (= `A` com semelhança), vetores guardados em `Exemplo.vetor` (migração 0015, já aplicada em produção: só acrescenta colunas), `gemini.embutir` com registro em ChamadaIA; suíte 167 OK.
-- **Próximo passo:** `avaliar_geracao` A × E nos laudos 3, 7 e 8 (duas rodadas) e decidir se liga.
-- Bloqueio: —
+—
 
 ## Fila (em ordem)
 - D-001 LGPD: formalizar retenção, backup e registro de quem acessa o quê (dados de saúde) (antigo: Próximas etapas)
@@ -28,6 +23,7 @@ Fora do objetivo, por decisão dele: a proteção de dados (D-001) e os demais i
 —
 
 ## Feito
+- D-003 Pares escolhidos pela semelhança das anotações (configuração E, desligada após comparação) — PR #15 — 2026-12-10
 - D-015 Aprender com o histórico: 40 regras das edições antigas em uso e comparação A/C/D — PR #14 — 2026-12-10
 - D-014 Aprendizado sem aprovação e visível: regra da correção já vale, a seção mostra o que a IA aprendeu, Não gostei pede motivo, a resposta mostra o que a IA usou — PR #12 — 2026-12-06 (backup antes: ~/Documentos/projetos/amanda/backups/)
 - D-013 Abertura da 5.1 sem repetir os resultados ruins — 2026-12-03 (conferido com a IA de verdade em quatro casos fictícios da régua)
@@ -44,6 +40,7 @@ Fora do objetivo, por decisão dele: a proteção de dados (D-001) e os demais i
 - D-000 Adoção do kit — PR #2 — 2026-11-27 (mergeado com CI vermelho por falta de proteção de branch; corrigido em B-001)
 
 ## Decisões
+- 2026-12-10 D-003 fica desligada: `avaliar_geracao` A × E (laudos 3, 7 e 8, duas rodadas) deu semelhança 0,132 × 0,135 (empate), mas a E teve mais itens que podem ter faltado (8,2 × 3,0 por geração), prompt 37% maior e geração 45% mais lenta. `EXEMPLOS_CONFIG` segue como está; a E fica disponível para nova comparação quando houver mais pares. Nenhuma das configurações (A a E) passou de 0,16: a escolha dos exemplos não é a alavanca; o acompanhamento é a taxa de edição com as 50 regras em uso.
 - 2026-12-10 Aprender com o histórico (D-015, sem código): `aprender_regras` analisou os 132 "Não gostei" antigos (130 vinham de edição sem comentário nem motivo, de antes da D-014 exigir motivo) e gerou 40 regras. Como rodou de uma cópia local anterior à D-014, nasceram como proposta; foram passadas para em uso, como a migração 0014 fez com as antigas (50 em uso). `avaliar_geracao` nos laudos 3, 7 e 8 (uma rodada): A 0,153, C 0,138, D 0,156 de semelhança, dentro do ruído; `EXEMPLOS_CONFIG` fica como está. A semelhança por palavras é fraca para medir estilo (ela muda 69% do texto em média): o acompanhamento é a taxa de edição em `/estatisticas/` (out 52%, nov 47%, dez 51%).
 - 2026-12-06 Paulo: há e haverá uma gestora só; toda correção dela vale como aprendizado na hora, sem aprovação em Avaliações. A regra de ligação entre frases já estava no BASE e nos reforços: não mudou.
 - 2026-12-03 Visual (D-012): a usuária recusou o layout de meia tela (sem menus laterais e opções escondidas); ficou só o botão de trocar de seção quando a janela fica estreita (até 1250px).
